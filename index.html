@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Amazon SDE Grad Prep: the friend-chain problem (BFS)</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#f7f6f2;--card:#fff;--ink:#1c1f24;--muted:#5d6470;--line:#e3e1da;
+  --blue:#2563eb;--green:#15803d;--amber:#d97706;--red:#dc2626;--purple:#7c3aed;
+  --code-bg:#0f172a;--code-ink:#e2e8f0;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:var(--blue)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1240px;margin:0 auto;gap:44px;padding:0 24px}
+.side{position:sticky;top:0;height:100vh;overflow:auto;padding:26px 0 40px;font-size:14.5px}
+.side-title{font-weight:800;font-size:18px;padding:0 10px 4px}
+.side a{display:block;padding:5px 10px;border-radius:8px;color:var(--muted);text-decoration:none;line-height:1.35}
+.side a:hover{background:#ecebe5;color:var(--ink)}
+.side a.active{background:var(--ink);color:#fff}
+.side .grp{margin:14px 0 3px 10px;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:#8a8f98;font-weight:700}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);padding:6px 10px 10px}
+.prog .bar{flex:1;height:8px;background:#e6e4dc;border-radius:99px;overflow:hidden}
+.prog .bar span{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+main{padding:30px 0 140px;max-width:900px;min-width:0}
+h1{font-size:40px;line-height:1.12;margin:.15em 0 .35em;letter-spacing:-.02em}
+h2{font-size:29px;line-height:1.25;margin:0 0 .45em;letter-spacing:-.01em}
+h3{font-size:20.5px;margin:1.7em 0 .45em}
+h4{margin:1.2em 0 .3em}
+section{padding-top:64px}
+p{margin:.6em 0}
+ul,ol{padding-left:1.4em}
+li{margin:.25em 0}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0}
+.lede{font-size:19px;color:#333a44;max-width:760px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 14px}
+.facts div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15.5px}
+.facts b{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.countdown{display:inline-block;background:var(--ink);color:#fff;border-radius:99px;padding:7px 16px;font-weight:600;font-size:15px}
+.daytag{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 11px;border-radius:99px;background:var(--ink);color:#fff;letter-spacing:.03em;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin:18px 0}
+.quote{font-size:21px;line-height:1.45;font-weight:600;border-left:5px solid var(--blue)}
+.box{border-radius:12px;padding:12px 18px;margin:16px 0;border:1px solid}
+.box::before{display:block;font-weight:800;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.analogy{background:#fff8e6;border-color:#f1dca0}.analogy::before{content:"💡 Analogy";color:#8a5a00}
+.say{background:#eef4ff;border-color:#c9dafc}.say::before{content:"🗣️ Say this in the interview";color:#1d4ed8}
+.warn{background:#fff1f1;border-color:#f3c6c6}.warn::before{content:"⚠️ Gotcha";color:#b91c1c}
+.key{background:#ecfdf3;border-color:#bde5cc}.key::before{content:"🔑 Key idea";color:#166534}
+.try{background:#f4f1ff;border-color:#d9d0fb}.try::before{content:"✍️ Try it yourself";color:#5b21b6}
+.khurram{background:#fff;border-color:var(--line);border-left:5px solid var(--amber)}.khurram::before{content:"💬 Khurram's question";color:#b45309}
+details{margin:10px 0}
+details.ask{background:#fff;border:1px solid var(--line);border-left:4px solid var(--purple);border-radius:10px}
+details.ask>summary{cursor:pointer;padding:11px 16px;font-weight:600;list-style:none}
+details.ask>summary::-webkit-details-marker{display:none}
+details.ask>summary::before{content:"🎤 They might ask: ";color:var(--purple);font-weight:800}
+details.ask>summary::after{content:" ▸ tap to see the answer";color:#9ca3af;font-weight:400;font-size:13.5px}
+details.ask[open]>summary::after{content:""}
+details.ask[open]>summary{border-bottom:1px solid var(--line)}
+details.ask .ans{padding:6px 16px 12px}
+.short::before{content:"Say: ";font-weight:800;color:var(--green)}
+.deep::before{content:"If they push: ";font-weight:800;color:var(--muted)}
+.deep{color:#3c434d}
+details.reveal>summary{cursor:pointer;color:var(--blue);font-weight:600}
+.star-q{font-weight:800;color:#b45309}
+pre{background:var(--code-bg);color:var(--code-ink);padding:15px 18px;border-radius:12px;overflow:auto;font:14.5px/1.6 "Cascadia Code",Consolas,ui-monospace,monospace;margin:12px 0}
+code{font-family:"Cascadia Code",Consolas,ui-monospace,monospace;font-size:.9em}
+pre,code,.codepanel{font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0}
+:not(pre)>code{background:#ebe9e2;padding:1px 6px;border-radius:6px}
+.tok-k{color:#c792ea}.tok-s{color:#c3e88d}.tok-c{color:#8394ab;font-style:italic}.tok-b{color:#82aaff}.tok-n{color:#f78c6c}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15.5px;background:#fff;border:1px solid var(--line)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f1f0ea;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:#555}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.label{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.fig{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:16px;margin:16px 0 6px}
+.caption{font-size:15px;color:var(--muted);margin-top:4px}
+.days{display:grid;gap:14px}
+.day{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.day h3{margin:0 0 6px;font-size:18px}
+.day h3 small{font-weight:600;color:var(--muted);font-size:14px;margin-left:6px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer;font-size:15.5px}
+.task input{margin-top:5px;width:17px;height:17px;accent-color:var(--green);flex:none}
+.task em{color:var(--muted);font-style:normal;font-size:13.5px}
+.task input:checked+span{color:#8a8f98;text-decoration:line-through}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.chip{display:inline-block;padding:3px 11px;border-radius:99px;font-size:14px;font-weight:600;background:#fde68a;border:1px solid #f0c75a}
+.chip.g{background:#bbf7d0;border-color:#86e0a6}
+.chip.w{background:#fff;border-color:#cfcdc4}
+.chip.b{background:#bfdbfe;border-color:#93c5fd}
+.arrow{color:var(--muted);font-weight:700}
+/* visualizer */
+.viz{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:20px 0}
+.viz svg{width:100%;height:auto;display:block}
+.viz-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.viz-bar label{font-size:14px;font-weight:600;color:var(--muted)}
+select,.btn{font:inherit;font-size:15px;padding:6px 12px;border-radius:10px;border:1px solid #cfcdc4;background:#fff;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f3f2ed}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{background:#333}
+.seg{display:inline-flex;border:1px solid #cfcdc4;border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:15px;cursor:pointer}
+.seg button.on{background:var(--blue);color:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}
+.presets button{font:inherit;font-size:13.5px;padding:4px 11px;border-radius:99px;border:1px solid #d9d6cc;background:#faf9f5;cursor:pointer}
+.presets button:hover{background:#efede6}
+.msg{background:#0f172a;color:#f8fafc;border-radius:12px;padding:12px 16px;font-size:16.5px;min-height:84px;margin:10px 0}
+.msg .stepno{display:block;font-size:11.5px;color:#94a3b8;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.controls .hint{font-size:13px;color:var(--muted)}
+.viz-lower{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:6px}
+.codepanel{background:var(--code-bg);border-radius:12px;padding:10px 0;font:13.4px/1.6 "Cascadia Code",Consolas,ui-monospace,monospace;color:var(--code-ink);overflow:auto}
+.codepanel .ln{display:block;padding:0 12px 0 8px;white-space:pre;border-left:4px solid transparent}
+.codepanel .ln.on{background:rgba(250,204,21,.2);border-left-color:#facc15}
+.codepanel .num{display:inline-block;width:24px;color:#64748b;user-select:none}
+.slot{background:#f8f7f3;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:10px}
+.slot h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280}
+.slot .chiprow{margin:0;min-height:28px}
+.chip.next{outline:3px solid var(--blue);outline-offset:1px}
+.empty{color:#9ca3af;font-style:italic;font-size:14px}
+.qend{font-size:11px;color:#6b7280;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.crumb{font:13.5px Consolas,ui-monospace,monospace;background:#fff;border:1px solid #e1ded4;border-radius:8px;padding:2px 8px}
+.result{font:15px Consolas,ui-monospace,monospace;font-weight:700;color:var(--green)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#555;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid}
+/* svg graph styles */
+.node circle{fill:#fff;stroke:#9aa3ae;stroke-width:2}
+.node text{font:600 14px "Segoe UI",system-ui,sans-serif;text-anchor:middle;fill:#1c1f24}
+.node.queued circle,.node.seen circle{fill:#fde68a;stroke:#d97706}
+.node.done circle{fill:#e5e7eb;stroke:#9ca3af}
+.node.current circle{fill:#bfdbfe;stroke:#2563eb;stroke-width:4}
+.node.path circle{fill:#bbf7d0;stroke:#15803d;stroke-width:3}
+.node.goal circle{stroke:#dc2626;stroke-width:4}
+.node.look circle{stroke:#2563eb;stroke-width:4;stroke-dasharray:5 3}
+.node text.tag{font-size:11px;font-weight:800;letter-spacing:.08em;fill:#2563eb}
+.node text.goal-tag{fill:#dc2626}
+svg .badge circle,svg .node .badge circle{fill:#1f2937;stroke:#fff;stroke-width:1.5;stroke-dasharray:none}
+svg .badge text,svg .node .badge text{fill:#fff;font-size:11.5px;font-weight:700}
+.edge{stroke:#cbd5e1;stroke-width:3}
+.edge.alt{stroke:#f59e0b;stroke-dasharray:7 6}
+.edge.new{stroke:#7c3aed;stroke-dasharray:8 6;stroke-width:3.5}
+.edge.path{stroke:#16a34a;stroke-width:6;stroke-dasharray:none}
+.edge.focus{stroke:#2563eb;stroke-width:6;stroke-dasharray:none}
+.edge.new.path{stroke:#7c3aed;stroke-width:6;stroke-dasharray:12 6}
+.fig-note{font:800 12px "Segoe UI",system-ui,sans-serif;fill:#7c3aed;text-anchor:middle;letter-spacing:.06em}
+.island{fill:none;stroke:#cbd5e1;stroke-dasharray:6 6;stroke-width:2}
+.svgnote{font:13px "Segoe UI",system-ui,sans-serif;fill:#6b7280;text-anchor:middle}
+.ring{fill:rgba(37,99,235,.045);stroke:#93c5fd;stroke-width:2;stroke-dasharray:6 6}
+.ringlabel{font:700 13px "Segoe UI",system-ui,sans-serif;fill:#2563eb;text-anchor:middle}
+.treeedge{stroke:#86efac;stroke-width:4}
+textarea{width:100%;min-height:92px;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid #cfcdc4;background:#fffdf8;resize:vertical}
+.story{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:14px 0}
+.story h4{margin:0 0 4px}
+.story p{font-size:14.5px;color:var(--muted);margin:0 0 8px}
+.lp{columns:2;font-size:15px}
+.cheat{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:18px 24px}
+.footer{margin-top:60px;font-size:13.5px;color:var(--muted)}
+@media (max-width:1000px){
+  .layout{grid-template-columns:1fr;gap:0}
+  .side{position:static;height:auto;border-bottom:1px solid var(--line)}
+  .viz-lower,.two,.facts{grid-template-columns:1fr}
+  .lp{columns:1}
+}
+@media print{.side,.viz,.controls{display:none}.layout{display:block}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side" id="side">
+  <div class="side-title">Amazon prep</div>
+  <div class="prog"><div class="bar"><span class="progbar"></span></div><span class="progtext"></span></div>
+  <a href="#final">0. The finished code</a>
+  <a href="#plan">Your 6-day plan</a>
+  <div class="grp">Day 1 · Tue 8 Dec</div>
+  <a href="#problem">1. What are they asking?</a>
+  <a href="#python">2. The Python you need</a>
+  <div class="grp">Day 2 · Wed 9 Dec</div>
+  <a href="#bfs">3. BFS: the big idea</a>
+  <a href="#visited">4. Why a visited set?</a>
+  <a href="#watch">5. Watch it run</a>
+  <div class="grp">Day 3 · Thu 10 Dec</div>
+  <a href="#code">6. The code, block by block</a>
+  <a href="#run">7. Run it + practise</a>
+  <div class="grp">Day 4 · Fri 11 Dec</div>
+  <a href="#dfs">8. BFS vs DFS</a>
+  <a href="#twists">9. "Now here's the graph"</a>
+  <div class="grp">Day 5 · Sat 12 Dec</div>
+  <a href="#followups">10. Follow-up questions</a>
+  <a href="#script">11. How to talk it through</a>
+  <div class="grp">Day 6 · Sun 13 Dec</div>
+  <a href="#about">12. The "about you" part</a>
+  <div class="grp">Mon 14 Dec</div>
+  <a href="#dayof">13. Interview day</a>
+  <a href="#cheat">14. Cheat sheet</a>
+  <a href="#links">15. Official links</a>
+</nav>
+
+<main>
+
+<header>
+  <p class="eyebrow">Amazon · Software Development Engineer (Graduate) · Phone/video interview</p>
+  <h1>The friend-chain problem, from zero</h1>
+  <p class="lede">You'll probably get something like: <b>"Here's who's friends with who. Find the shortest chain of friends from person A to person B."</b> This page takes you from "what even is that" to writing it from scratch and handling the follow-up questions. One hour a day, six days.</p>
+  <div class="facts">
+    <div><b>When</b>Mon 14 Dec 2026, 12:00–12:30 (UK time)</div>
+    <div><b>Where</b>Zoom (video) + Amazon's LiveCode editor</div>
+    <div><b>Who</b>An Amazon engineer (name's in your email; there might also be a silent shadow, and they don't score you)</div>
+    <div><b>What</b>A chat about you + data structures &amp; algorithms live coding, in any language. Use Python.</div>
+  </div>
+  <span class="countdown" id="countdown">…</span>
+  <div class="prog" style="padding-left:0;max-width:420px"><div class="bar"><span class="progbar"></span></div><span class="progtext"></span></div>
+</header>
+
+<!-- ============================================================ 0 FINAL CODE -->
+<section id="final">
+  <span class="daytag">Start here</span>
+  <h2>0. The finished code (read this first)</h2>
+  <p>This is where you're heading: the whole answer, with a comment on nearly every line. You don't need to understand it all yet. Read it once, top to bottom, so everything else on this page has something to hook onto. By Monday you'll be writing it from a blank page.</p>
+  <div class="box analogy">Passing a message through a crowd. You ask your friends first, then their friends, then <i>their</i> friends, one ring at a time. Everyone who gets the message remembers who told them. When it reaches the person you want, you follow those "who told you?" notes back to the start, and that's your chain.</div>
+  <h3>The four steps, one line each</h3>
+  <ol>
+    <li><b>Easy cases:</b> a name that isn't in the network means no chain. The same person twice means the chain is just them.</li>
+    <li><b>Three tools:</b> a <b>queue</b> (who to check next), a <b>seen set</b> (who we've already found) and <b>breadcrumbs</b> (who introduced who).</li>
+    <li><b>The loop:</b> take the person at the front of the queue and look at their friends. Each new friend gets stamped as seen and gets a breadcrumb. If they're the goal, stop. If not, they join the back of the queue.</li>
+    <li><b>Build the answer:</b> follow the breadcrumbs back from the goal to the start, then flip the list round.</li>
+  </ol>
+  <div class="controls"><button class="btn" type="button" data-copy="finalCode">📋 Copy the code</button><span class="hint">then paste it into a file and run it with <code>python</code></span></div>
+<pre><code class="py" id="finalCode">from collections import deque   # a queue: join at the back, leave from the front
+
+
+def find_path(start, goal, friends_of):
+    # Gives back the shortest chain, e.g. ["Mkrm", "Hanif", "Jumaan"],
+    # or [] (an empty list) if there's no chain at all.
+
+    # STEP 1: easy cases first
+    if start not in friends_of or goal not in friends_of:
+        return []          # someone isn't in the network: no chain
+    if start == goal:
+        return [start]     # same person: the chain is just them
+
+    # STEP 2: set up our three tools
+    to_visit = deque([start])   # QUEUE: people waiting to be checked
+    seen = {start}              # SET:   everyone found so far (no repeats)
+    came_from = {}              # DICT:  breadcrumbs, e.g.
+                                #   came_from["Hanif"] = "Mkrm"
+                                #   means "Mkrm introduced Hanif"
+
+    # STEP 3: check people in the order we found them
+    while to_visit:                                 # until the queue is empty
+        person = to_visit.popleft()                 # take whoever's at the FRONT
+        for friend in friends_of.get(person, []):   # look at each of their friends
+            if friend not in seen:                  # someone new?
+                seen.add(friend)                    # stamp them as "found"
+                came_from[friend] = person          # remember who introduced them
+                if friend == goal:                  # found them!
+                    return build_path(came_from, start, goal)
+                to_visit.append(friend)             # not the goal: join the BACK
+
+    # STEP 4: the queue ran out and we never reached the goal
+    return []
+
+
+def build_path(came_from, start, goal):
+    # Follow the breadcrumbs backwards from the goal, then flip the list.
+    # e.g. Jumaan came from Hanif, Hanif came from Mkrm
+    #      -&gt; we collect [Jumaan, Hanif, Mkrm]
+    #      -&gt; flip it    [Mkrm, Hanif, Jumaan]
+    path = [goal]
+    person = goal
+    while person != start:
+        person = came_from[person]   # step back: who introduced this person?
+        path.append(person)
+    path.reverse()                   # we built it backwards, so flip it round
+    return path
+
+
+# TRY IT: who's friends with who
+friends_of = {
+    "Mkrm":    ["Hanif", "Tahsin"],
+    "Hanif":   ["Mkrm", "Jumaan", "Asad"],
+    "Tahsin":  ["Mkrm", "Kibria"],
+    "Kibria":  ["Tahsin", "Ella", "Asad"],
+    "Ella":    ["Kibria", "Rasheed"],
+    "Rasheed": ["Ella", "Jumaan"],
+    "Jumaan":  ["Hanif", "Rasheed"],
+    "Asad":    ["Hanif", "Kibria"],
+    "Yas":     ["Zed"],     # Yas and Zed are strangers who only know
+    "Zed":     ["Yas"],     # each other (an "island")
+}
+
+print(find_path("Mkrm", "Jumaan", friends_of))    # ['Mkrm', 'Hanif', 'Jumaan']
+print(find_path("Mkrm", "Rasheed", friends_of))   # ['Mkrm', 'Hanif', 'Jumaan', 'Rasheed']
+print(find_path("Mkrm", "Zed", friends_of))       # []  (no chain to the island)</code></pre>
+  <div class="label">What it prints</div>
+<pre><code>['Mkrm', 'Hanif', 'Jumaan']
+['Mkrm', 'Hanif', 'Jumaan', 'Rasheed']
+[]</code></pre>
+  <div class="box key">Every section after this one explains a piece of this code. §1 covers what the question means, §2 the Python bits (lists, dicts, sets, deque), §3–5 how BFS works, with a demo you can step through, and §6 goes through this exact code block by block.</div>
+</section>
+
+<!-- ============================================================ PLAN -->
+<section id="plan">
+  <h2>Your 6-day plan (1 hour a day)</h2>
+  <p>Tick things off as you go. Ticks are saved in this browser, so you can close the page and come back. Each day builds on the one before, so go in order.</p>
+  <div class="days">
+    <div class="day">
+      <h3>Day 1 · Tue 8 Dec <small>What's the question? + the Python you need</small></h3>
+      <label class="task"><input type="checkbox" data-k="d1a"><span>Read <a href="#problem">§1 What are they asking?</a> <em>· 10 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d1b"><span>Read <a href="#python">§2 The Python you need</a> and actually type out Try-its 2.1–2.5 <em>· 35 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d1c"><span>Answer the §2 quick-check questions out loud before revealing them <em>· 10 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d1d"><span>Explain the problem in two sentences to someone (or the mirror) <em>· 5 min</em></span></label>
+    </div>
+    <div class="day">
+      <h3>Day 2 · Wed 9 Dec <small>BFS: the idea</small></h3>
+      <label class="task"><input type="checkbox" data-k="d2a"><span>Read <a href="#bfs">§3 BFS</a> and do the paper trace Mkrm → Rasheed <em>· 25 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d2b"><span>Read <a href="#visited">§4 Why a visited set</a> <em>· 10 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d2c"><span>Click through <a href="#watch">§5 the visualiser</a>: Mkrm → Jumaan, Mkrm → Rasheed, Mkrm → Zed, Mkrm → Mkrm, Bob <em>· 20 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d2d"><span>Say the 5-step recipe out loud from memory <em>· 5 min</em></span></label>
+    </div>
+    <div class="day">
+      <h3>Day 3 · Thu 10 Dec <small>The code, line by line</small></h3>
+      <label class="task"><input type="checkbox" data-k="d3a"><span>Read <a href="#code">§6</a>: every block, and every "they might ask" (guess first, then reveal) <em>· 25 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d3b"><span>Run <code>find_path.py</code> (<a href="#run">§7</a>) and try one "play around" idea <em>· 10 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d3c"><span>Do <code>practice_1_fill_blanks.py</code> until it says 8 out of 8 <em>· 20 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d3d"><span>Say the time and space complexity out loud, with the reason <em>· 5 min</em></span></label>
+    </div>
+    <div class="day">
+      <h3>Day 4 · Fri 11 Dec <small>BFS vs DFS + the "here's the graph" twists</small></h3>
+      <label class="task"><input type="checkbox" data-k="d4a"><span>Read <a href="#dfs">§8 BFS vs DFS</a>, then flip the visualiser to DFS and run Mkrm → Jumaan <em>· 15 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d4b"><span>In <code>find_path.py</code> swap <code>popleft()</code> for <code>pop()</code>, run it, watch a test fail, swap it back <em>· 5 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d4c"><span>Read <a href="#twists">§9 the twists</a> <em>· 15 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d4d"><span><code>practice_3_variations.py</code>: V1, V2, V3 <em>· 25 min</em></span></label>
+    </div>
+    <div class="day">
+      <h3>Day 5 · Sat 12 Dec <small>From scratch + follow-ups</small></h3>
+      <label class="task"><input type="checkbox" data-k="d5a"><span><code>practice_2_from_scratch.py</code>: 15-minute timer, Notepad first, talking out loud <em>· 20 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d5b"><span><a href="#followups">§10</a>: answer every ★ question out loud before you reveal it <em>· 25 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d5c"><span><code>practice_3_variations.py</code>: V4 and V6 (Plan B) <em>· 15 min</em></span></label>
+    </div>
+    <div class="day">
+      <h3>Day 6 · Sun 13 Dec <small>Dress rehearsal</small></h3>
+      <label class="task"><input type="checkbox" data-k="d6a"><span>Write your stories in <a href="#about">§12</a> (tell-me-about-yourself + 3 STAR stories) <em>· 20 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d6b"><span>Full mock using <a href="#script">§11</a>: 30-minute timer, a mate (Khurram?) plays interviewer, or record yourself on your phone <em>· 30 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d6c"><span>Zoom test + reply to the recruiter's email to confirm (<a href="#dayof">§13</a>) <em>· 10 min</em></span></label>
+    </div>
+    <div class="day">
+      <h3>Mon 14 Dec <small>Interview day</small></h3>
+      <label class="task"><input type="checkbox" data-k="d7a"><span>Morning: write <code>find_path</code> once from a blank page, then read the <a href="#cheat">cheat sheet</a> <em>· 20 min</em></span></label>
+      <label class="task"><input type="checkbox" data-k="d7b"><span>11:50 open the LiveCode link and enter your name. 12:00 join Zoom.</span></label>
+    </div>
+  </div>
+  <div class="box key">Short on time? These five matter most: <b>(1)</b> write <code>find_path</code> from scratch, <b>(2)</b> answer "why BFS, not DFS?", <b>(3)</b> answer "why a visited set?", <b>(4)</b> say "O(V + E) time, O(V) space" and why, <b>(5)</b> build the graph from a list of pairs.</div>
+</section>
+
+<!-- ============================================================ 1 PROBLEM -->
+<section id="problem">
+  <span class="daytag">Day 1 · Tue 8 Dec</span>
+  <h2>1. What are they actually asking?</h2>
+  <p>Forget code for a minute. Here's the question in normal words:</p>
+  <div class="card quote">"Here's a bunch of people and who's friends with who. I give you two names. Find the <u>shortest chain of friends</u> that connects them."</div>
+  <p>You already know this from real life. LinkedIn puts "2nd" next to someone's name when they're a friend of a friend. "Six degrees of separation" is the idea that everyone is about six friend-hops from everyone else. The question is just: <b>how would a computer work that out?</b></p>
+
+  <svg id="figProblem" class="fig" viewBox="0 0 860 350" role="img" aria-label="A friendship network. The shortest chain from Mkrm to Jumaan is Mkrm, Hanif, Jumaan."></svg>
+  <p class="caption">Mkrm isn't friends with Jumaan. But Mkrm knows Hanif, and Hanif knows Jumaan, so <b>Mkrm → Hanif → Jumaan</b> works: 2 hops (green). There's also a long way round (orange dashes): Mkrm → Tahsin → Kibria → Ella → Rasheed → Jumaan, which is 5 hops. We want the <b>shortest</b>. Yas and Zed only know each other, so there's no chain from Mkrm to either of them.</p>
+
+  <h3>What you're given, and what you give back</h3>
+  <div class="two">
+    <div>
+      <div class="label">You're given (input)</div>
+<pre><code class="py">friends_of = {
+    "Mkrm":    ["Hanif", "Tahsin"],
+    "Hanif":   ["Mkrm", "Jumaan", "Asad"],
+    "Tahsin":  ["Mkrm", "Kibria"],
+    "Kibria":  ["Tahsin", "Ella", "Asad"],
+    "Ella":    ["Kibria", "Rasheed"],
+    "Rasheed": ["Ella", "Jumaan"],
+    "Jumaan":  ["Hanif", "Rasheed"],
+    "Asad":    ["Hanif", "Kibria"],
+    "Yas":     ["Zed"],
+    "Zed":     ["Yas"],
+}
+start = "Mkrm"
+goal = "Jumaan"</code></pre>
+    </div>
+    <div>
+      <div class="label">You give back (output)</div>
+<pre><code class="py">["Mkrm", "Hanif", "Jumaan"]</code></pre>
+      <p>A list: the chain of people, from start to goal.</p>
+      <p>If there's no chain at all (like Mkrm → Zed), you give back an empty list:</p>
+<pre><code class="py">[]</code></pre>
+    </div>
+  </div>
+  <p>Read the dict like this: <code>"Hanif": ["Mkrm", "Jumaan", "Asad"]</code> means "Hanif's friends are Mkrm, Jumaan and Asad." Notice every friendship shows up twice: Mkrm is in Hanif's list <i>and</i> Hanif is in Mkrm's list. That's because friendship goes both ways.</p>
+
+  <h3>The fancy name for this: a <em>graph</em></h3>
+  <p>Not a bar chart. In computer science a <b>graph</b> just means "things, plus the connections between them". People + friendships = a graph. Here's the vocab you'll hear:</p>
+  <table>
+    <tr><th>Everyday word</th><th>Interview word</th></tr>
+    <tr><td>a person</td><td><b>node</b> (or <b>vertex</b>)</td></tr>
+    <tr><td>a friendship</td><td><b>edge</b></td></tr>
+    <tr><td>someone's friends</td><td><b>neighbours</b></td></tr>
+    <tr><td>a chain of friends</td><td><b>path</b></td></tr>
+    <tr><td>friends both ways (Facebook friends)</td><td><b>undirected</b> graph</td></tr>
+    <tr><td>one-way (Instagram follows)</td><td><b>directed</b> graph</td></tr>
+    <tr><td>a loop of friends (Mkrm – Hanif – Asad – Kibria – Tahsin – Mkrm)</td><td><b>cycle</b></td></tr>
+    <tr><td>every friendship counts as one step</td><td><b>unweighted</b></td></tr>
+    <tr><td>the dict of person → list of friends</td><td><b>adjacency list</b></td></tr>
+  </table>
+  <div class="box say">"People are nodes and friendships are edges, so this is a shortest-path problem on an unweighted graph. That's exactly what breadth-first search is for."</div>
+  <p>That one sentence tells the interviewer you've recognised the problem. Learn it word for word. (You'll learn what breadth-first search actually is on Day 2.)</p>
+
+  <details class="ask"><summary>How would you store the friendships?</summary><div class="ans">
+    <p class="short">"A dictionary that maps each person to a list of their friends, which is called an adjacency list. Looking up someone's friends is instant, O(1), and it only stores friendships that actually exist."</p>
+    <p class="deep">"The other option is an adjacency matrix: a big grid with a yes/no for every possible pair of people. For a million users that's a trillion cells, and almost all of them say 'no', because most people aren't friends with most people. The adjacency list is much smaller for a social network."</p>
+  </div></details>
+</section>
+
+<!-- ============================================================ 2 PYTHON -->
+<section id="python">
+  <span class="daytag">Day 1 · Tue 8 Dec</span>
+  <h2>2. The only Python you need</h2>
+  <p>You can write a loop and a <code>def bark():</code>. Good, because that's most of it. You need six more things, and that's all.</p>
+
+  <h3>① Lists: an ordered row of things</h3>
+<pre><code class="py">friends = ["Hanif", "Tahsin"]
+friends.append("Kibria")       # add to the end   -> ["Hanif", "Tahsin", "Kibria"]
+print(friends[0])           # first item       -> Hanif
+print(friends[-1])          # last item        -> Kibria
+print(len(friends))         # how many         -> 3
+friends.reverse()           # flip the order   -> ["Kibria", "Tahsin", "Hanif"]</code></pre>
+  <div class="box analogy">A numbered shopping list. Things stay in the order you wrote them.</div>
+
+  <h3>② Dictionaries: look something up by its name</h3>
+<pre><code class="py">friends_of = {"Mkrm": ["Hanif", "Tahsin"], "Hanif": ["Mkrm"]}
+
+print(friends_of["Mkrm"])            # -> ['Hanif', 'Tahsin']
+print("Mkrm" in friends_of)          # -> True   (is "Mkrm" one of the keys?)
+print(friends_of.get("Bob", []))    # -> []     ("Bob" isn't there, so give me [] instead of crashing)
+
+came_from = {}                      # an empty dict
+came_from["Hanif"] = "Mkrm"            # add an entry: key "Hanif", value "Mkrm"</code></pre>
+  <div class="box analogy">Your phone contacts. You type a name (the <b>key</b>) and instantly get their details (the <b>value</b>). You don't scroll through everyone to find them.</div>
+
+  <h3>③ Sets: a bag of unique things, with a super-fast "is it in here?"</h3>
+<pre><code class="py">seen = {"Mkrm"}          # a set with one thing in it
+seen.add("Hanif")
+seen.add("Hanif")         # adding it again does nothing: no duplicates
+print("Hanif" in seen)    # -> True  (and this check is instant, even with a million names)
+print("Jumaan" in seen)    # -> False</code></pre>
+  <div class="box analogy">The hand stamp at a club. The bouncer doesn't read through a list. They just look at your hand: stamped or not?</div>
+  <div class="box warn"><code>{}</code> on its own makes an empty <b>dict</b>, not an empty set. An empty set is <code>set()</code>. With something inside, <code>{"Mkrm"}</code> is a set.</div>
+
+  <h3>④ deque: a proper queue</h3>
+<pre><code class="py">from collections import deque     # comes with Python, nothing to install
+
+line = deque(["Mkrm"])     # a queue with Mkrm in it
+line.append("Hanif")        # Hanif joins the BACK    -> Mkrm, Hanif
+line.append("Tahsin")       # Tahsin joins the BACK   -> Mkrm, Hanif, Tahsin
+print(line.popleft())     # serve the FRONT       -> Mkrm   (now Hanif, Tahsin)</code></pre>
+  <div class="box analogy">The queue at Greggs. You join at the back (<code>append</code>). The person at the front gets served first (<code>popleft</code>). First in, first out.</div>
+  <p>Why not just use a list? Taking the first item off a list (<code>list.pop(0)</code>) makes Python shuffle everyone else forward one place, which is slow when the queue is long. A deque is built for taking from the front.</p>
+
+  <h3>⑤ <code>while</code> loops, and "empty means False"</h3>
+<pre><code class="py">line = deque(["Mkrm", "Hanif"])
+while line:                  # "while the queue isn't empty"
+    person = line.popleft()
+    print("serving", person)
+# prints: serving Mkrm, serving Hanif, then stops because line is empty</code></pre>
+  <p>In Python, empty things count as <code>False</code>: <code>[]</code>, <code>{}</code>, <code>set()</code>, an empty deque, <code>""</code> and <code>0</code>. Anything with stuff in it counts as <code>True</code>. So <code>while line:</code> means "keep going while there's someone in the queue".</p>
+
+  <h3>⑥ Functions with inputs, and <code>return</code></h3>
+<pre><code class="py">def greet(name):            # like bark(), but it takes an input
+    return "Hi " + name     # return hands the answer back AND stops the function
+
+message = greet("Mkrm")
+print(message)              # -> Hi Mkrm</code></pre>
+  <p>Important: <code>return</code> ends the function immediately. Nothing after it runs. We use that to stop searching the moment we find the goal.</p>
+
+  <div class="box try">
+    <p>Open a terminal in VS Code (<b>Terminal → New Terminal</b>), type <code>python</code> and press Enter. You'll see <code>&gt;&gt;&gt;</code>. Type the lines in. (Or make a file called <code>day1.py</code> in the amazon folder and run <code>python day1.py</code>.) Type <code>exit()</code> to leave.</p>
+    <p><b>2.1</b> Make a <code>friends_of</code> dict with you and 3 mates. Make sure every friendship goes both ways. Print your own friends.<br>
+    <b>2.2</b> Loop over the dict and print a line like <code>Sam is friends with ['Me', 'Priya']</code> for each person.<br>
+    <b>2.3</b> Make an empty set, add 3 names, add one of them again, print the set. Check <code>"X" in seen</code> for a name that's in it and one that isn't.<br>
+    <b>2.4</b> Make a deque, <code>append</code> "A", "B", "C", then <code>popleft()</code> three times and print each. Then do it again with <code>pop()</code> instead. What's different? <b>Remember the answer: it's the whole difference between BFS and DFS.</b><br>
+    <b>2.5</b> Try <code>friends_of["Bob"]</code> for a name that isn't there, and read the error. Then try <code>friends_of.get("Bob", [])</code>.</p>
+    <details class="reveal"><summary>Show answers</summary>
+<pre><code class="py"># 2.1
+friends_of = {
+    "Me":    ["Sam", "Priya"],
+    "Sam":   ["Me", "Priya"],
+    "Priya": ["Me", "Sam", "Jo"],
+    "Jo":    ["Priya"],
+}
+print(friends_of["Me"])            # ['Sam', 'Priya']
+
+# 2.2
+for person in friends_of:
+    print(person, "is friends with", friends_of[person])
+
+# 2.3
+seen = set()
+seen.add("Sam")
+seen.add("Priya")
+seen.add("Sam")                    # does nothing
+print(seen)                        # {'Sam', 'Priya'}  (sets have no fixed order)
+print("Sam" in seen)               # True
+print("Jo" in seen)                # False
+
+# 2.4
+from collections import deque
+line = deque()
+line.append("A")
+line.append("B")
+line.append("C")
+print(line.popleft(), line.popleft(), line.popleft())   # A B C  -> first in, first out (QUEUE)
+line = deque(["A", "B", "C"])
+print(line.pop(), line.pop(), line.pop())               # C B A  -> last in, first out (STACK)
+
+# 2.5
+# friends_of["Bob"]               -> KeyError: 'Bob'   (crash!)
+print(friends_of.get("Bob", []))  # []                 (no crash)</code></pre>
+    </details>
+  </div>
+
+  <h4>Quick check (say it out loud first, then tap)</h4>
+  <details class="reveal"><summary>What does <code>friends_of["Tahsin"]</code> give, using the network from §1?</summary><p><code>["Mkrm", "Kibria"]</code></p></details>
+  <details class="reveal"><summary>What's the difference between <code>{}</code> and <code>set()</code>?</summary><p><code>{}</code> is an empty dict. <code>set()</code> is an empty set.</p></details>
+  <details class="reveal"><summary>With a deque, which end does <code>append</code> add to, and which end does <code>popleft</code> take from?</summary><p><code>append</code> adds to the back (right). <code>popleft</code> takes from the front (left). First in, first out.</p></details>
+  <details class="reveal"><summary>Why is <code>while to_visit:</code> allowed when <code>to_visit</code> isn't True or False?</summary><p>Python treats an empty container as False and a non-empty one as True. So it means "while the queue isn't empty".</p></details>
+</section>
+
+<!-- ============================================================ 3 BFS -->
+<section id="bfs">
+  <span class="daytag">Day 2 · Wed 9 Dec</span>
+  <h2>3. The big idea: Breadth-First Search (BFS)</h2>
+  <div class="box analogy">Drop a stone in a pond. The ripple reaches everything 1 metre away, then everything 2 metres away, then 3. BFS does the same with friends: first <b>all</b> of Mkrm's friends (1 hop), then <b>all</b> friends-of-friends (2 hops), then 3 hops, and so on, ring by ring.</div>
+  <p>Another way to picture it: you need to get a message to Jumaan. You ask all your friends, "Are any of you Jumaan?" Nobody? Then each of them asks <i>all</i> of their friends. Then they ask theirs. The first time someone says "that's me", the chain you used <b>must</b> be the shortest, because you'd already checked every shorter chain.</p>
+
+  <svg id="figRipples" class="fig" viewBox="0 0 760 460" role="img" aria-label="BFS rings: Mkrm at the centre, Hanif and Tahsin at 1 hop, Jumaan Asad and Kibria at 2 hops, Rasheed and Ella at 3 hops."></svg>
+  <p class="caption">BFS from Mkrm, ring by ring. The green lines show who found who first. Yas and Zed are never reached, because nothing connects them to Mkrm.</p>
+
+  <div class="box key">BFS checks people <b>in order of distance</b>: everyone 1 hop away, then everyone 2 hops away, and so on. So the first time it reaches the goal, it got there by the <b>shortest</b> route. That's the whole reason we use it.</div>
+  <p><b>Breadth</b> means wide: finish the whole ring before going further out. (The opposite, <b>depth</b>-first, means following one chain as deep as it goes. That's Day 4.)</p>
+
+  <h3>BFS needs three tools</h3>
+  <table>
+    <tr><th>Our name</th><th>Python type</th><th>What it's for</th><th>Analogy</th><th>Interviewers call it</th></tr>
+    <tr><td><code>to_visit</code></td><td>deque</td><td>people waiting to be checked</td><td>the Greggs queue</td><td>the <b>queue</b></td></tr>
+    <tr><td><code>seen</code></td><td>set</td><td>everyone we've already found</td><td>the hand stamp</td><td>the <b>visited</b> set</td></tr>
+    <tr><td><code>came_from</code></td><td>dict</td><td>who introduced each person</td><td>breadcrumbs back home</td><td>the <b>parent</b> map</td></tr>
+  </table>
+  <p>The code uses friendlier names than the Java version you were sent, but say the interview names out loud ("queue", "visited", "parent") so the interviewer hears the words they expect.</p>
+
+  <h3>The recipe in plain English</h3>
+  <ol>
+    <li>Put Mkrm in the queue. Stamp Mkrm as seen.</li>
+    <li>While anyone is still in the queue:
+      <ol type="a">
+        <li>Take the person at the <b>front</b>.</li>
+        <li>For each of their friends:
+          <ul>
+            <li>Already stamped? Skip them.</li>
+            <li>New? Stamp them, and write down who introduced them (breadcrumb).</li>
+            <li>Are they the goal? Done! Follow the breadcrumbs back to Mkrm.</li>
+            <li>Not the goal? Send them to the <b>back</b> of the queue.</li>
+          </ul>
+        </li>
+      </ol>
+    </li>
+    <li>Queue ran out and we never found the goal? There's no chain. Return <code>[]</code>.</li>
+  </ol>
+  <p>(Step 1 says "Mkrm" because the example always starts from you. In code it's whoever <code>start</code> is.)</p>
+
+  <h3>Trace it by hand: Mkrm → Jumaan</h3>
+  <table>
+    <tr><th>#</th><th>Take from front</th><th>Their friends</th><th>New people (stamp + breadcrumb)</th><th>Queue after</th></tr>
+    <tr><td>0</td><td>(start)</td><td>–</td><td>Mkrm is stamped</td><td>[Mkrm]</td></tr>
+    <tr><td>1</td><td>Mkrm</td><td>Hanif, Tahsin</td><td>Hanif ← Mkrm, Tahsin ← Mkrm</td><td>[Hanif, Tahsin]</td></tr>
+    <tr><td>2</td><td>Hanif</td><td>Mkrm, Jumaan, Asad</td><td>Mkrm: already stamped, skip.<br>Jumaan ← Hanif. <b>Jumaan is the goal!</b></td><td>stop</td></tr>
+  </table>
+  <p>Breadcrumbs backwards: Jumaan came from Hanif, Hanif came from Mkrm → <span class="chip w">Jumaan</span> <span class="chip w">Hanif</span> <span class="chip w">Mkrm</span> → flip → <span class="chip g">Mkrm</span> <span class="chip g">Hanif</span> <span class="chip g">Jumaan</span></p>
+
+  <div class="box try">
+    <p>Get a pen and paper. Draw the same table for <b>Mkrm → Rasheed</b>. Write the queue after every row. Then check your answer in the <a href="#watch">visualiser</a> (pick goal = Rasheed).</p>
+    <details class="reveal"><summary>Show answer</summary>
+      <table>
+        <tr><th>#</th><th>Take from front</th><th>New people</th><th>Queue after</th></tr>
+        <tr><td>1</td><td>Mkrm</td><td>Hanif ← Mkrm, Tahsin ← Mkrm</td><td>[Hanif, Tahsin]</td></tr>
+        <tr><td>2</td><td>Hanif</td><td>(Mkrm skipped) Jumaan ← Hanif, Asad ← Hanif</td><td>[Tahsin, Jumaan, Asad]</td></tr>
+        <tr><td>3</td><td>Tahsin</td><td>(Mkrm skipped) Kibria ← Tahsin</td><td>[Jumaan, Asad, Kibria]</td></tr>
+        <tr><td>4</td><td>Jumaan</td><td>(Hanif skipped) Rasheed ← Jumaan. <b>Goal!</b></td><td>stop</td></tr>
+      </table>
+      <p>Rasheed ← Jumaan ← Hanif ← Mkrm, flipped: <b>[Mkrm, Hanif, Jumaan, Rasheed]</b>, which is 3 hops.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ 4 VISITED -->
+<section id="visited">
+  <span class="daytag">Day 2 · Wed 9 Dec</span>
+  <h2>4. Why do we use a visited set?</h2>
+  <div class="box khurram">"Why do we use visited sets" is the first thing Khurram asked, and there's a good chance the interviewer asks it too.</div>
+
+  <h3>Reason 1: loops. Without it, we can go round forever.</h3>
+  <svg class="fig" viewBox="0 0 760 170" role="img" aria-label="Mkrm and Hanif pointing at each other in a loop">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+    <path d="M150,70 C210,20 290,20 350,70" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#ah)"/>
+    <path d="M350,100 C290,150 210,150 150,100" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#ah)"/>
+    <g class="node"><circle cx="120" cy="85" r="30"/><text x="120" y="90">Mkrm</text></g>
+    <g class="node"><circle cx="380" cy="85" r="30"/><text x="380" y="90">Hanif</text></g>
+    <text x="250" y="30" class="svgnote">Mkrm's friends include Hanif</text>
+    <text x="250" y="158" class="svgnote">Hanif's friends include Mkrm</text>
+    <text x="580" y="70" class="svgnote" style="font-size:15px;fill:#b91c1c;font-weight:700">With no "seen" set:</text>
+    <text x="580" y="95" class="svgnote" style="font-size:14px">check Mkrm → queue Hanif → check Hanif</text>
+    <text x="580" y="117" class="svgnote" style="font-size:14px">→ queue Mkrm → check Mkrm → queue Hanif</text>
+    <text x="580" y="139" class="svgnote" style="font-size:14px">→ … forever</text>
+  </svg>
+  <p>Friendship goes both ways, so <b>every</b> friendship is a tiny loop: Mkrm → Hanif → Mkrm. Without remembering who we've already found, we keep adding the same people back into the queue.</p>
+  <ul>
+    <li>If there's <b>no</b> chain (Mkrm → Zed), the queue never empties, so the program <b>never finishes</b>.</li>
+    <li>If there <b>is</b> a chain, it does find it eventually, but it re-checks the same people over and over and the queue explodes in size.</li>
+  </ul>
+
+  <h3>Reason 2: wasted work</h3>
+  <p>Kibria can be reached through Tahsin <i>and</i> through Asad. Without the set, Kibria would join the queue twice, then all of Kibria's friends twice, then all of <i>their</i> friends twice... In a real network the repeats multiply fast.</p>
+
+  <h3>Reason 3: it keeps the answer correct</h3>
+  <p>The first time BFS finds someone, it's by the shortest route. Because we never re-process a stamped person, their breadcrumb never gets overwritten by a longer route.</p>
+
+  <div class="box analogy">Ticking names off a register. Once someone's ticked, you don't call them again, however many times their name comes up.</div>
+
+  <details class="ask"><summary>Why a set? Why not a list for visited?</summary><div class="ans">
+    <p class="short">"Checking <code>x in some_list</code> looks through every item one by one, which is O(n). A set uses hashing, so <code>x in some_set</code> is O(1) on average. I do that check for every friendship, so a list would make the whole thing much slower."</p>
+    <p class="deep">"With a list it becomes roughly O(V × E) instead of O(V + E). With a million people, that's the difference between instant and minutes."</p>
+  </div></details>
+  <details class="ask"><summary>Why stamp someone when you ADD them to the queue, not when you take them out?</summary><div class="ans">
+    <p class="short">"So each person goes into the queue at most once. If I only stamped them when they reached the front, Kibria could be queued twice, once by Tahsin and once by Asad, before either copy got processed."</p>
+    <p class="deep">"Stamping on removal still gives the right answer. It just wastes time and memory on duplicates."</p>
+  </div></details>
+</section>
+
+<!-- ============================================================ 5 WATCH -->
+<section id="watch">
+  <span class="daytag">Day 2 · Wed 9 Dec</span>
+  <h2>5. Watch it run, one step at a time</h2>
+  <p>Press <b>Next</b> (or the → key) and watch three things change: the <b>queue</b>, the <b>seen</b> stamps and the <b>breadcrumbs</b>. The yellow line on the right is the code running at that moment. The little black numbers on the people show how many hops they are from the start.</p>
+
+  <div class="viz" id="viz">
+    <div class="viz-bar">
+      <label>Start <select id="vStart"></select></label>
+      <label>Goal <select id="vGoal"></select></label>
+      <div class="seg" id="vMode"><button data-mode="bfs" class="on">BFS (queue)</button><button data-mode="dfs">DFS (stack)</button></div>
+    </div>
+    <div class="presets" id="vPresets">
+      <button data-s="Mkrm" data-g="Jumaan" data-m="bfs">Mkrm → Jumaan</button>
+      <button data-s="Mkrm" data-g="Rasheed" data-m="bfs">Mkrm → Rasheed</button>
+      <button data-s="Mkrm" data-g="Zed" data-m="bfs">Mkrm → Zed (no chain)</button>
+      <button data-s="Mkrm" data-g="Mkrm" data-m="bfs">Mkrm → Mkrm</button>
+      <button data-s="Mkrm" data-g="Bob" data-m="bfs">Mkrm → Bob (not in network)</button>
+      <button data-s="Mkrm" data-g="Jumaan" data-m="dfs">DFS: Mkrm → Jumaan</button>
+    </div>
+    <svg id="vGraph" viewBox="0 0 860 350" role="img" aria-label="Step-by-step BFS on the friendship network"></svg>
+    <div class="controls">
+      <button class="btn" id="vReset">⏮ Reset</button>
+      <button class="btn" id="vPrev">◀ Back</button>
+      <button class="btn primary" id="vNext">Next ▶</button>
+      <button class="btn" id="vPlay">▶ Auto-play</button>
+      <button class="btn" id="vEnd">Skip to end ⏭</button>
+      <span class="hint">Keyboard: ← →</span>
+    </div>
+    <div class="msg" id="vMsg"></div>
+    <div class="viz-lower">
+      <div class="codepanel" id="vCode"></div>
+      <div>
+        <div class="slot"><h4 id="vQTitle">to_visit (the queue)</h4><div class="chiprow" id="vQueue"></div></div>
+        <div class="slot"><h4>seen (stamped)</h4><div class="chiprow" id="vSeen"></div></div>
+        <div class="slot"><h4>came_from (breadcrumbs)</h4><div class="chiprow" id="vCame"></div></div>
+        <div class="slot"><h4>returns</h4><div id="vResult" class="empty">not finished yet</div></div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#fff;border-color:#9aa3ae"></i>not found yet</span>
+      <span><i style="background:#fde68a;border-color:#d97706"></i>found, waiting in the queue</span>
+      <span><i style="background:#bfdbfe;border-color:#2563eb"></i>being checked now</span>
+      <span><i style="background:#e5e7eb;border-color:#9ca3af"></i>finished</span>
+      <span><i style="background:#bbf7d0;border-color:#15803d"></i>final chain</span>
+      <span><i style="background:#fff;border-color:#dc2626"></i>goal</span>
+    </div>
+  </div>
+
+  <div class="box try">
+    <p>Run each of the preset buttons above. Before each one, <b>guess</b> what it will return, then check.</p>
+    <ul>
+      <li><b>Mkrm → Zed:</b> notice the queue empties and it returns <code>[]</code>. That's the "no chain" ending.</li>
+      <li><b>Mkrm → Mkrm</b> and <b>Mkrm → Bob:</b> these finish in one step. They're the edge cases at the top of the code.</li>
+      <li><b>Pick your own:</b> try Ella → Mkrm, or Asad → Rasheed. Trace it on paper first.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 6 CODE -->
+<section id="code">
+  <span class="daytag">Day 3 · Thu 10 Dec</span>
+  <h2>6. The code, block by block</h2>
+  <p>Here's the whole thing (it's in <code>amazon/find_path.py</code> too). It's about 25 lines. Have a read, don't panic, then we'll go through it block by block.</p>
+<pre><code class="py">from collections import deque
+
+
+def find_path(start, goal, friends_of):
+    # STEP 1: easy cases first
+    if start not in friends_of or goal not in friends_of:
+        return []
+    if start == goal:
+        return [start]
+
+    # STEP 2: our three tools
+    to_visit = deque([start])   # QUEUE: people waiting to be checked
+    seen = {start}              # SET: everyone we've found so far
+    came_from = {}              # DICT: breadcrumbs (who introduced who)
+
+    # STEP 3: check people in the order we found them
+    while to_visit:
+        person = to_visit.popleft()                 # take from the FRONT
+        for friend in friends_of.get(person, []):   # each of their friends
+            if friend not in seen:                  # haven't met them yet?
+                seen.add(friend)                    # stamp them
+                came_from[friend] = person          # remember who introduced them
+                if friend == goal:                  # found them!
+                    return build_path(came_from, start, goal)
+                to_visit.append(friend)             # join the BACK of the queue
+
+    # STEP 4: queue ran out and we never reached the goal
+    return []
+
+
+def build_path(came_from, start, goal):
+    path = [goal]
+    person = goal
+    while person != start:
+        person = came_from[person]   # step back: who introduced this person?
+        path.append(person)
+    path.reverse()                   # we built it backwards, so flip it
+    return path</code></pre>
+
+  <!-- Block A -->
+  <h3>Block A · Borrow the queue tool</h3>
+<pre><code class="py">from collections import deque</code></pre>
+  <p>Python comes with a toolbox called <code>collections</code>. We're taking one tool from it: <code>deque</code> (say "deck"), a proper queue. It's part of standard Python, so it's completely fine to use in an interview.</p>
+  <details class="ask"><summary>Why a deque? Why not a normal list?</summary><div class="ans">
+    <p class="short">"I take from the front of the queue on every loop. <code>list.pop(0)</code> has to shift every other item along one place, which is O(n). <code>deque.popleft()</code> is O(1)."</p>
+    <p class="deep">"On a small example you'd never notice. On a network with millions of people, the list version would be far slower."</p>
+  </div></details>
+
+  <!-- Block B -->
+  <h3>Block B · The function's name and inputs</h3>
+<pre><code class="py">def find_path(start, goal, friends_of):</code></pre>
+  <p>Just like <code>def bark():</code>, but with three inputs. <code>start</code> and <code>goal</code> are names (strings). <code>friends_of</code> is the dict of friendships. The function will <code>return</code> a list.</p>
+  <div class="box analogy">A sat-nav. You give it where you are (<code>start</code>), where you're going (<code>goal</code>) and the map (<code>friends_of</code>). It gives you back the route.</div>
+
+  <!-- Block C -->
+  <h3>Block C · Deal with the easy cases first</h3>
+<pre><code class="py">    if start not in friends_of or goal not in friends_of:
+        return []
+    if start == goal:
+        return [start]</code></pre>
+  <ul>
+    <li><code>start not in friends_of</code> asks "is this name missing from the dict's keys?" The <code>or</code> means "if <i>either</i> person is missing".</li>
+    <li><code>return []</code> means stop right now and hand back an empty list. Nothing below it runs.</li>
+    <li>If start and goal are the same person, the chain is just that one person: <code>[start]</code>. Note that it's a list with one name in it, not just the name.</li>
+  </ul>
+  <div class="box analogy">Before planning a road trip, the sat-nav checks that both towns are actually on the map, and that you're not already there.</div>
+  <details class="ask"><summary>Why do you check those first?</summary><div class="ans">
+    <p class="short">"They're cheap checks that stop the code crashing or doing pointless work. If a name isn't in the dict, <code>friends_of[name]</code> would throw a KeyError. Handling bad input up front is part of writing robust code."</p>
+    <p class="deep">"Amazon's own interview prep says they look for code that's robust and checks edge cases and bad input, so I like to deal with those first."</p>
+  </div></details>
+  <details class="ask"><summary>Do you really need the "goal not in friends_of" check?</summary><div class="ans">
+    <p class="short">"With mutual friendships, if the goal has no entry then nobody can have them as a friend either. So the check just saves us searching the whole network for nothing."</p>
+    <p class="deep">"With one-way follows, someone could be followed without having their own list. In that case I'd drop the goal check and rely on <code>.get(person, [])</code>."</p>
+  </div></details>
+
+  <!-- Block D -->
+  <h3>Block D · Set up the three tools</h3>
+<pre><code class="py">    to_visit = deque([start])   # QUEUE: people waiting to be checked
+    seen = {start}              # SET: everyone we've found so far
+    came_from = {}              # DICT: breadcrumbs (who introduced who)</code></pre>
+  <ul>
+    <li><code>to_visit</code> is the queue. It starts with just the start person in it.</li>
+    <li><code>seen</code> is the set of stamped people. The start person is stamped straight away.</li>
+    <li><code>came_from</code> is empty. The start person doesn't need a breadcrumb, because that's where the trail begins.</li>
+  </ul>
+  <div class="box warn"><code>deque([start])</code>, <b>with the square brackets</b>. <code>deque("Mkrm")</code> splits the string into letters and gives you a queue of <code>'A', 'm', 'y'</code>! Also: <code>{start}</code> is a set with one thing in it, but <code>{}</code> is an empty <i>dict</i>.</div>
+  <details class="ask"><summary>Why does the start person go in seen straight away?</summary><div class="ans">
+    <p class="short">"Otherwise, when we look at Hanif's friends, we'd find Mkrm again and put Mkrm back in the queue."</p>
+  </div></details>
+
+  <!-- Block E -->
+  <h3>Block E · The loop: serve the front of the queue</h3>
+<pre><code class="py">    while to_visit:
+        person = to_visit.popleft()</code></pre>
+  <ul>
+    <li><code>while to_visit:</code> means "while anyone is still waiting". An empty deque counts as False, so the loop stops by itself when the queue is empty.</li>
+    <li><code>popleft()</code> removes whoever is at the front and gives them to us. We call them <code>person</code>.</li>
+  </ul>
+  <details class="ask"><summary>What makes this breadth-first?</summary><div class="ans">
+    <p class="short">"The queue. First in, first out means everyone 1 hop away gets checked before anyone 2 hops away, because they joined the queue earlier."</p>
+    <p class="deep">"If I swapped the queue for a stack, so it took from the back with <code>pop()</code>, it would turn into depth-first search."</p>
+  </div></details>
+
+  <!-- Block F -->
+  <h3>Block F · Look at each friend; stamp the new ones</h3>
+<pre><code class="py">        for friend in friends_of.get(person, []):
+            if friend not in seen:
+                seen.add(friend)
+                came_from[friend] = person</code></pre>
+  <ul>
+    <li><code>friends_of.get(person, [])</code> means "give me this person's friends, or an empty list if they've got no entry". Plain <code>friends_of[person]</code> would crash on messy data, where someone appears in a friends list but has no list of their own.</li>
+    <li><code>if friend not in seen:</code> means we only bother with people we haven't met yet.</li>
+    <li><code>seen.add(friend)</code> stamps them now, the moment we first find them.</li>
+    <li><code>came_from[friend] = person</code> drops a breadcrumb: "this friend was introduced by this person". For example, <code>came_from["Hanif"] = "Mkrm"</code>.</li>
+  </ul>
+
+  <!-- Block G -->
+  <h3>Block G · Is it the goal? If not, join the back</h3>
+<pre><code class="py">                if friend == goal:
+                    return build_path(came_from, start, goal)
+                to_visit.append(friend)</code></pre>
+  <ul>
+    <li>We check the moment we <b>find</b> someone. As soon as we've found Jumaan, the breadcrumbs already lead all the way home, so we stop and build the path.</li>
+    <li>Not the goal? <code>append</code> puts them at the <b>back</b> of the queue, to be checked later.</li>
+  </ul>
+  <details class="ask"><summary>Could you check for the goal when you take someone out of the queue instead?</summary><div class="ans">
+    <p class="short">"Yes, it's still correct. But I'd process the rest of that level first, so checking when I first find them stops earlier."</p>
+  </div></details>
+
+  <!-- Block H -->
+  <h3>Block H · Nobody left: there's no chain</h3>
+<pre><code class="py">    return []</code></pre>
+  <p>This line only runs if the <code>while</code> loop finishes on its own, which means the queue emptied without us finding the goal. We've met everyone that can be reached from the start, and the goal isn't one of them.</p>
+  <div class="box analogy">You've asked everyone who could possibly pass the message on, and nobody knows Jumaan.</div>
+
+  <!-- Block I -->
+  <h3>Block I · build_path: follow the breadcrumbs home</h3>
+<pre><code class="py">def build_path(came_from, start, goal):
+    path = [goal]
+    person = goal
+    while person != start:
+        person = came_from[person]   # step back: who introduced this person?
+        path.append(person)
+    path.reverse()                   # we built it backwards, so flip it
+    return path</code></pre>
+  <div class="chiprow">
+    <span class="chip w">Jumaan</span><span class="arrow">— came_from →</span><span class="chip w">Hanif</span><span class="arrow">— came_from →</span><span class="chip w">Mkrm</span><span class="arrow">&nbsp;&nbsp;stop (that's the start)</span>
+  </div>
+  <table>
+    <tr><th>Loop</th><th><code>person</code></th><th><code>path</code> after</th></tr>
+    <tr><td>before</td><td>Jumaan</td><td>[Jumaan]</td></tr>
+    <tr><td>1</td><td>came_from["Jumaan"] → Hanif</td><td>[Jumaan, Hanif]</td></tr>
+    <tr><td>2</td><td>came_from["Hanif"] → Mkrm</td><td>[Jumaan, Hanif, Mkrm]</td></tr>
+    <tr><td>stop</td><td>Mkrm is the start</td><td>reverse → <b>[Mkrm, Hanif, Jumaan]</b></td></tr>
+  </table>
+  <div class="box analogy">At a party, ask Jumaan "who brought you?" Hanif. Ask Hanif: Mkrm. Mkrm's the host, so stop. Now read the list backwards.</div>
+  <details class="ask"><summary>Why does the path come out backwards?</summary><div class="ans">
+    <p class="short">"Each breadcrumb points backwards: each person remembers who introduced them, not who they introduced. So I walk from the goal back to the start, then reverse the list. Reversing costs O(length of the path), which is tiny."</p>
+  </div></details>
+
+  <h3>How fast is it? (time and space complexity)</h3>
+  <div class="box say">"Time is O(V + E), where V is the number of people and E is the number of friendships. Each person enters the queue at most once, and each friendship is looked at at most twice, once from each side. Space is O(V), for the queue, the seen set and the breadcrumbs."</div>
+  <div class="box analogy">You meet every person at most once, and you read every friendship at most twice. However the network is shaped, that's the most work there is.</div>
+</section>
+
+<!-- ============================================================ 7 RUN -->
+<section id="run">
+  <span class="daytag">Day 3 · Thu 10 Dec</span>
+  <h2>7. Run it yourself, then practise</h2>
+  <p>Python 3.14 is already installed on your laptop. In VS Code open a terminal (<b>Terminal → New Terminal</b>, or <code>Ctrl</code> + <code>`</code>) and type:</p>
+<pre><code>cd amazon
+python find_path.py</code></pre>
+  <p>You should see:</p>
+<pre><code>Mkrm -> Jumaan : ['Mkrm', 'Hanif', 'Jumaan']
+Mkrm -> Rasheed: ['Mkrm', 'Hanif', 'Jumaan', 'Rasheed']
+Mkrm -> Zed : [] (no chain: Zed is on an island)
+
+--- find_path ---
+PASS  normal case
+PASS  direct friends
+...
+PASS  new friendship connects Zed</code></pre>
+
+  <h3>Your practice files (all in the <code>amazon</code> folder)</h3>
+  <table>
+    <tr><th>File</th><th>What to do</th><th>When</th></tr>
+    <tr><td><code>find_path.py</code></td><td>The full answer with comments. Read it, run it, break it.</td><td>Day 3</td></tr>
+    <tr><td><code>practice_1_fill_blanks.py</code></td><td>15 blanks marked <code>___</code>. Fill them in until every test says PASS.</td><td>Day 3</td></tr>
+    <tr><td><code>practice_2_from_scratch.py</code></td><td>Empty functions plus tests. Write the whole thing yourself, with a timer.</td><td>Days 5 and 6</td></tr>
+    <tr><td><code>practice_3_variations.py</code></td><td>Six "now change it so..." follow-ups, each with tests.</td><td>Days 4 and 5</td></tr>
+    <tr><td><code>variations_answers.py</code></td><td>Answers to the variations. Only look after a proper go.</td><td>after</td></tr>
+  </table>
+
+  <div class="box try">
+    <p>Play around in <code>find_path.py</code>. Each of these takes 2 minutes and teaches you something:</p>
+    <ol>
+      <li><b>Watch the queue.</b> Add <code>print("queue:", list(to_visit))</code> as the first line inside the <code>while</code> loop (indent it the same as <code>person = ...</code>). Run it and watch BFS go ring by ring.</li>
+      <li><b>Add your mates.</b> Put yourself and friends into the <code>friends_of</code> dict and find chains between you.</li>
+      <li><b>Break the visited set.</b> Change <code>if friend not in seen:</code> to <code>if True:</code> and run it. Mkrm → Jumaan still works, but Mkrm → Zed never finishes. Press <code>Ctrl</code> + <code>C</code> to stop it. Now you've <i>seen</i> why we need it. Change it back.</li>
+      <li><b>Turn it into DFS.</b> Change <code>popleft()</code> to <code>pop()</code>. The "normal case" test now FAILS: it finds <code>['Mkrm', 'Tahsin', 'Kibria', 'Ella', 'Rasheed', 'Jumaan']</code>, a valid chain but not the shortest. Change it back. (More in §8.)</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ 8 DFS -->
+<section id="dfs">
+  <span class="daytag">Day 4 · Fri 11 Dec</span>
+  <h2>8. BFS vs DFS (and how to answer "why not DFS?")</h2>
+  <p>There are two classic ways to explore a graph:</p>
+  <ul>
+    <li><b>BFS, Breadth-First Search:</b> ripples. Finish every person 1 hop away, then 2 hops, then 3. Uses a <b>queue</b> (first in, first out).</li>
+    <li><b>DFS, Depth-First Search:</b> a maze explorer. Pick one corridor and follow it all the way to the end, then back up and try the next one. Uses a <b>stack</b> (last in, first out), or recursion.</li>
+  </ul>
+  <svg id="figTrees" class="fig" viewBox="0 0 720 270" role="img" aria-label="The same tree explored by BFS level by level and by DFS branch by branch"></svg>
+  <p class="caption">Same tree, two orders. The numbers show the order each one visits. BFS does the whole top row, then the next row. DFS goes all the way down the left side first.</p>
+
+  <div class="box analogy">You've lost your keys in a house. <b>BFS:</b> glance at the top of every table in every room first, then look in every drawer, then under everything. <b>DFS:</b> completely empty the kitchen, every cupboard and every drawer, before you even walk into the next room. If the keys are on the hallway table, BFS finds them much faster.</div>
+
+  <h3>The code difference is literally one word</h3>
+  <div class="two">
+    <div>
+      <div class="label">BFS: take from the front (queue)</div>
+<pre><code class="py">person = to_visit.popleft()</code></pre>
+      <div class="chiprow"><span class="qend">front →</span><span class="chip next">Hanif</span><span class="chip">Tahsin</span><span class="chip">Kibria</span><span class="qend">← back</span></div>
+      <p style="font-size:14.5px">Hanif joined first, so Hanif goes first.</p>
+    </div>
+    <div>
+      <div class="label">DFS: take from the back (stack)</div>
+<pre><code class="py">person = to_visit.pop()</code></pre>
+      <div class="chiprow"><span class="qend">bottom →</span><span class="chip">Hanif</span><span class="chip">Tahsin</span><span class="chip next">Kibria</span><span class="qend">← top</span></div>
+      <p style="font-size:14.5px">Kibria joined last, so Kibria goes first.</p>
+    </div>
+  </div>
+  <p>Try it: in the <a href="#watch">visualiser</a>, press the <b>DFS: Mkrm → Jumaan</b> button. DFS finds <b>Mkrm → Tahsin → Kibria → Ella → Rasheed → Jumaan</b>, which is 5 hops. BFS finds <b>Mkrm → Hanif → Jumaan</b>, which is 2. Both are real chains, but only BFS guarantees the shortest one.</p>
+
+  <table>
+    <tr><th></th><th>BFS</th><th>DFS</th></tr>
+    <tr><td>How it explores</td><td>Ring by ring (wide)</td><td>One chain as deep as it goes (deep)</td></tr>
+    <tr><td>Tool</td><td>Queue: <code>popleft()</code></td><td>Stack: <code>pop()</code>, or recursion</td></tr>
+    <tr><td>Shortest path (unweighted)?</td><td><b>Yes.</b> The first time it finds the goal is the shortest way.</td><td><b>No.</b> It finds <i>a</i> path, maybe a long one.</td></tr>
+    <tr><td>Time</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+    <tr><td>Memory</td><td>Can hold a whole ring at once (big on very wide graphs)</td><td>Holds one chain at a time (big on very deep graphs)</td></tr>
+    <tr><td>Good for</td><td>Shortest path, degrees of separation, nearest X, "people you may know"</td><td>Does any path exist? Mazes and puzzles, detecting cycles, listing every possible path</td></tr>
+  </table>
+
+  <div class="box say">"I'd use BFS because we want the shortest chain and every friendship counts as one step. BFS explores in rings of distance, so the first time it reaches the goal, that's guaranteed to be the fewest hops. DFS would find <i>a</i> chain, but it might go the long way round. To guarantee the shortest with DFS I'd have to try every possible path, which is far more work."</div>
+
+  <details class="ask"><summary>So when WOULD you use DFS?</summary><div class="ans">
+    <p class="short">"If I only needed to know whether any connection exists, either one works, and DFS is simple to write, especially recursively. DFS is also the natural fit for mazes, detecting cycles, or listing every possible path."</p>
+    <p class="deep">"DFS can use less memory on very wide graphs, because it only holds the current chain instead of a whole ring of people."</p>
+  </div></details>
+  <details class="ask"><summary>Can you write DFS recursively?</summary><div class="ans">
+    <p class="short">"Yes. Recursion means the function calls itself on each friend:"</p>
+<pre><code class="py">def has_path(person, goal, friends_of, seen):
+    if person == goal:
+        return True
+    seen.add(person)
+    for friend in friends_of.get(person, []):
+        if friend not in seen:
+            if has_path(friend, goal, friends_of, seen):   # dive deeper
+                return True
+    return False
+
+print(has_path("Mkrm", "Jumaan", friends_of, set()))   # True</code></pre>
+    <p class="deep">"One catch: Python only allows about 1000 nested calls by default, so a very long chain could crash with a RecursionError. The loop version with a stack doesn't have that problem."</p>
+  </div></details>
+  <details class="ask"><summary>Does BFS always give the shortest path?</summary><div class="ans">
+    <p class="short">"Only when every step costs the same, like here where each friendship is one hop. If edges had different weights, like distances between cities, I'd use Dijkstra's algorithm instead."</p>
+  </div></details>
+</section>
+
+<!-- ============================================================ 9 TWISTS -->
+<section id="twists">
+  <span class="daytag">Day 4 · Fri 11 Dec</span>
+  <h2>9. "Now here's the graph": the twists</h2>
+  <p>You've heard the interviewer starts with no graph and adds one later. Nobody can tell you exactly how they'll do it, but it's almost certainly one of the versions below. <b>The good news: your BFS stays the same in every version.</b> All that changes is <i>how you get someone's friends</i>.</p>
+
+  <h3>Stage 1: there's no graph yet, just words</h3>
+  <p>They might start with: "Imagine a social network. Given two users, find how they're connected." There's no dict and no code. They want to see if you can <b>turn the words into a graph</b> yourself, and whether you ask good questions before you dive in.</p>
+  <p>Your move: say the graph sentence from §1, then ask a few <b>clarifying questions</b>:</p>
+  <ul>
+    <li>"Are friendships mutual, or one-way like following?"</li>
+    <li>"Do you want the actual chain of people, or just how many steps apart they are?"</li>
+    <li>"If they're not connected at all, what should I return? An empty list?"</li>
+    <li>"Could a name be missing from the data? Could start and goal be the same person?"</li>
+    <li>"Roughly how big is the network? Does it fit in memory?"</li>
+  </ul>
+  <p>Then propose the format: "I'll assume we've got a dictionary from each person to a list of their friends." Now you're on familiar ground.</p>
+
+  <h3>Twist A: they hand you the dict</h3>
+  <p>Easiest case. That's exactly what <code>find_path</code> takes. Plug it in.</p>
+
+  <h3>Twist B: they give you a list of friendship <i>pairs</i></h3>
+  <p>Very common. Instead of a dict, you get something like this. You build the dict first, then run BFS as normal.</p>
+  <div class="two">
+    <div>
+      <div class="label">You get</div>
+<pre><code class="py">pairs = [("Mkrm", "Hanif"),
+         ("Mkrm", "Tahsin"),
+         ("Hanif", "Jumaan"),
+         ...]</code></pre>
+    </div>
+    <div>
+      <div class="label">You build</div>
+<pre><code class="py">{"Mkrm": ["Hanif", "Tahsin"],
+ "Hanif":   ["Mkrm", "Jumaan"],
+ "Tahsin":  ["Mkrm"],
+ "Jumaan":  ["Hanif"], ...}</code></pre>
+    </div>
+  </div>
+<pre><code class="py">def add_friendship(friends_of, a, b):
+    if a not in friends_of:
+        friends_of[a] = []      # first time we've seen a: give them an empty list
+    if b not in friends_of:
+        friends_of[b] = []
+    friends_of[a].append(b)     # friendship goes both ways,
+    friends_of[b].append(a)     # so add it to BOTH people's lists
+
+
+def build_graph(pairs):
+    friends_of = {}
+    for a, b in pairs:          # each pair holds two names: unpack them into a and b
+        add_friendship(friends_of, a, b)
+    return friends_of
+
+
+graph = build_graph(pairs)
+print(find_path("Mkrm", "Jumaan", graph))</code></pre>
+  <p><code>for a, b in pairs:</code> is called <b>unpacking</b>. Each pair is two names in brackets, and Python hands you both at once: on the first loop <code>a</code> is "Mkrm" and <code>b</code> is "Hanif".</p>
+  <details class="ask"><summary>What's the complexity of building the graph?</summary><div class="ans">
+    <p class="short">"O(E): one pass over the pairs, and each pair does a couple of O(1) dict operations. Then BFS is O(V + E) on top of that."</p>
+  </div></details>
+
+  <h3>Twist C: friendships get added later (the graph changes)</h3>
+  <p>"Now Jumaan and Yas become friends. Find Mkrm → Zed again." Use the same <code>add_friendship</code> on your existing dict, then call <code>find_path</code> again. BFS always works on whatever the graph looks like right now. In the picture, the purple dashed line is the new friendship, and it's what turns Mkrm → Zed from "no chain" into a 4-hop chain.</p>
+  <svg id="figTwist" class="fig" viewBox="0 0 860 350" role="img" aria-label="Adding a friendship between Jumaan and Yas connects Zed: Mkrm, Hanif, Jumaan, Yas, Zed"></svg>
+<pre><code class="py">add_friendship(graph, "Jumaan", "Yas")
+print(find_path("Mkrm", "Zed", graph))    # ['Mkrm', 'Hanif', 'Jumaan', 'Yas', 'Zed']   (it used to be [])</code></pre>
+
+  <h3>Twist D: there's no dict at all, just a function</h3>
+  <p>"You can't see the whole network. You can only call <code>get_friends(person)</code>, which asks a database for that one person's friends." This is how real systems work: nobody loads 3 billion users into one dict. The change is tiny:</p>
+<pre><code class="py">def find_path_using(start, goal, get_friends):
+    if start == goal:
+        return [start]
+    to_visit = deque([start])
+    seen = {start}
+    came_from = {}
+    while to_visit:
+        person = to_visit.popleft()
+        for friend in get_friends(person):      # &lt;- the only real change
+            if friend not in seen:
+                seen.add(friend)
+                came_from[friend] = person
+                if friend == goal:
+                    return build_path(came_from, start, goal)
+                to_visit.append(friend)
+    return []</code></pre>
+  <p>(The "is the name in the dict" check goes, because there's no dict to check.)</p>
+
+  <h3>Twist E: one-way follows (directed graph)</h3>
+  <p>"Now it's like Instagram: Mkrm following Hanif doesn't mean Hanif follows Mkrm." When building the graph, only add one direction: <code>friends_of[a].append(b)</code> and <b>not</b> the reverse. BFS doesn't change. Drop the "goal must be a key" check, because someone can be followed without having a list of their own.</p>
+
+  <div class="box try">
+    <p>Open <code>practice_3_variations.py</code>. Today do <b>V1</b> (degrees apart), <b>V2</b> (mutual friends) and <b>V3</b> (build the graph from pairs). Run the file after each one and get it to PASS before moving on.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 10 FOLLOWUPS -->
+<section id="followups">
+  <span class="daytag">Day 5 · Sat 12 Dec</span>
+  <h2>10. Follow-up question bank</h2>
+  <p>Say your answer <b>out loud</b> before you tap. If you can't, read the answer, close it, and try again tomorrow. <span class="star-q">★</span> means you must know it cold.</p>
+
+  <h3>Must-know <span class="star-q">★</span></h3>
+  <details class="ask"><summary>★ Why BFS?</summary><div class="ans">
+    <p class="short">"We want the shortest chain, and every friendship counts as one step, so the graph is unweighted. BFS explores in rings: everyone 1 step away, then 2, then 3. So the first time it reaches the goal, that's guaranteed to be the fewest steps."</p>
+    <p class="deep">"It's guaranteed because a person at distance k can only join the queue after everyone at distance k − 1 has joined. The queue always holds people in order of distance."</p>
+  </div></details>
+  <details class="ask"><summary>★ Why not DFS?</summary><div class="ans">
+    <p class="short">"DFS dives down one chain as far as it can before backing up, so the first path it finds might be really long. To be sure of the shortest with DFS I'd have to try every path, which can blow up exponentially. BFS gets the shortest the first time it finds the goal, in O(V + E)."</p>
+    <p class="deep">"DFS is fine if I only need to know whether any connection exists, or for mazes, cycle detection or listing every path."</p>
+  </div></details>
+  <details class="ask"><summary>★ Why do you need the visited set?</summary><div class="ans">
+    <p class="short">"Friendships go both ways, so the graph is full of loops, like Mkrm → Hanif → Mkrm. Without remembering who I've found, I'd keep re-adding people. If there's no path, it would never finish. If there is one, it'd still re-check the same people over and over and the queue would explode."</p>
+    <p class="deep">"It also keeps the path correct: the first time I find someone is by the shortest route, and the visited check stops their parent being overwritten by a longer one."</p>
+  </div></details>
+  <details class="ask"><summary>★ Why a set and not a list for visited?</summary><div class="ans">
+    <p class="short">"<code>x in a_list</code> checks every item, O(n). <code>x in a_set</code> uses hashing, O(1) on average. I do that check for every friendship, so it really matters."</p>
+  </div></details>
+  <details class="ask"><summary>★ What's the time and space complexity?</summary><div class="ans">
+    <p class="short">"Time O(V + E), where V is the number of people and E is the number of friendships. Each person enters the queue at most once, and each friendship is looked at at most twice, once from each side. Space O(V) for the queue, the visited set and the parent map."</p>
+    <p class="deep">"The worst case is when there's no path: then we explore everyone reachable from the start."</p>
+  </div></details>
+  <details class="ask"><summary>★ What happens if there's no path?</summary><div class="ans">
+    <p class="short">"The queue empties, the while loop ends, and I return an empty list. I'd check with you what you'd prefer: an empty list, None, or raising an error."</p>
+  </div></details>
+  <details class="ask"><summary>★ How would you test it?</summary><div class="ans">
+    <p class="short">"A normal case (Mkrm → Jumaan). Direct friends, which is one hop. Start and goal the same person. No path, two separate groups. A name that isn't in the network. An empty network. And a graph with a cycle, to make sure it doesn't loop forever."</p>
+    <p class="deep">"I'd also check it really picks the shortest when there's a longer route, like Mkrm → Jumaan, where the long way round is 5 hops."</p>
+  </div></details>
+
+  <h3>Likely</h3>
+  <details class="ask"><summary>Why use a deque instead of a list?</summary><div class="ans">
+    <p class="short">"I take from the front on every loop. <code>list.pop(0)</code> shifts everything along, which is O(n). <code>deque.popleft()</code> is O(1)."</p>
+  </div></details>
+  <details class="ask"><summary>Why mark visited when you add to the queue, not when you remove?</summary><div class="ans">
+    <p class="short">"So each person enters the queue at most once. Otherwise Kibria could be queued by both Tahsin and Asad. It's still correct the other way round, just wasteful."</p>
+  </div></details>
+  <details class="ask"><summary>Why check for the goal when you discover someone, not when you pop them?</summary><div class="ans">
+    <p class="short">"It stops earlier. The moment the goal is discovered, its parent is set and the whole path is known. Checking on pop also works, it just processes more people first."</p>
+  </div></details>
+  <details class="ask"><summary>Friendships are now one-way. What changes?</summary><div class="ans">
+    <p class="short">"It becomes a directed graph. When building it I only add b to a's list, not both. BFS itself doesn't change. I'd drop the 'goal must be a key' check, because someone can be followed without having their own list, and rely on <code>.get(person, [])</code>."</p>
+  </div></details>
+  <details class="ask"><summary>What if someone's in a friends list but has no entry of their own?</summary><div class="ans">
+    <p class="short">"<code>.get(person, [])</code> treats them as having no friends instead of crashing with a KeyError."</p>
+  </div></details>
+  <details class="ask"><summary>What if the data has duplicate friendships?</summary><div class="ans">
+    <p class="short">"The visited check means a duplicate never adds anyone twice, so the answer is still right. If I'm building the graph myself, I could store each person's friends in a set instead of a list to get rid of duplicates."</p>
+  </div></details>
+  <details class="ask"><summary>Just give me how many steps apart they are.</summary><div class="ans">
+    <p class="short">"<code>len(path) - 1</code>, or −1 if there's no path. Or I could keep a distance dict instead of the parent map: <code>distance[friend] = distance[person] + 1</code>."</p>
+  </div></details>
+  <details class="ask"><summary>Find the mutual friends of two people.</summary><div class="ans">
+    <p class="short">"Turn both friend lists into sets and take the intersection: <code>set(friends_of[a]) &amp; set(friends_of[b])</code>. That's O(a + b), the sizes of the two lists."</p>
+  </div></details>
+  <details class="ask"><summary>How would you suggest "people you may know"?</summary><div class="ans">
+    <p class="short">"Friends of friends: BFS out to 2 hops, then remove the person themselves and anyone they're already friends with. Rank the suggestions by how many mutual friends they share."</p>
+  </div></details>
+
+  <h3>Stretch (if they want to see how far you can go)</h3>
+  <details class="ask"><summary>The network has 100 million people. What would you change?</summary><div class="ans">
+    <p class="short">"Bidirectional BFS: search from both people at once and stop when the two searches meet in the middle. If everyone has about 100 friends and the two people are 6 steps apart, one search from Mkrm reaches about 100⁶, a trillion, people. Two searches of 3 steps each reach about 2 × 100³, around two million."</p>
+    <svg viewBox="0 0 640 170" style="width:100%;max-width:560px;display:block;margin:8px 0" role="img" aria-label="Two small search circles meeting in the middle instead of one huge circle">
+      <circle cx="170" cy="85" r="78" fill="rgba(37,99,235,.08)" stroke="#93c5fd" stroke-width="2" stroke-dasharray="6 6"/>
+      <circle cx="320" cy="85" r="78" fill="rgba(220,38,38,.07)" stroke="#fca5a5" stroke-width="2" stroke-dasharray="6 6"/>
+      <g class="node"><circle cx="120" cy="85" r="27"/><text x="120" y="90">Mkrm</text></g>
+      <g class="node goal"><circle cx="370" cy="85" r="27"/><text x="370" y="90" style="font-size:12.5px">Jumaan</text></g>
+      <text x="245" y="90" class="svgnote" style="font-weight:700;fill:#1c1f24">meet</text>
+      <text x="520" y="70" class="svgnote">two small searches</text>
+      <text x="520" y="92" class="svgnote">instead of one</text>
+      <text x="520" y="114" class="svgnote">enormous one</text>
+    </svg>
+    <p class="deep">"I'd also cap the depth (LinkedIn only shows up to 3rd-degree connections), fetch friend lists on demand from a service instead of loading everything into memory, and cache the lists of very popular people."</p>
+  </div></details>
+  <details class="ask"><summary>Friendships now have a "closeness" score. Find the closest chain.</summary><div class="ans">
+    <p class="short">"BFS only works when every step costs the same. With weights I'd use Dijkstra's algorithm. It's the same idea, but the queue becomes a priority queue (Python's <code>heapq</code>) that always takes the closest person next. That's O((V + E) log V)."</p>
+  </div></details>
+  <details class="ask"><summary>Give me ALL the shortest paths, not just one.</summary><div class="ans">
+    <p class="short">"Keep a list of parents for each person, meaning everyone who reached them at the same shortest distance. Don't stop at the first discovery: finish that whole level. Then backtrack through every combination of parents."</p>
+  </div></details>
+  <details class="ask"><summary>Could you write BFS recursively?</summary><div class="ans">
+    <p class="short">"BFS doesn't suit recursion, because it works level by level with a queue. DFS is the naturally recursive one, but Python's recursion limit is about 1000 calls deep, so for long chains I'd use a loop anyway."</p>
+  </div></details>
+
+  <h3>Quick theory they might throw in</h3>
+  <table>
+    <tr><th>If they ask...</th><th>Short answer</th></tr>
+    <tr><td>What does Big O mean?</td><td>How the work grows as the input grows. <b>O(1)</b>: the same however big the input is, like a dict lookup. <b>O(n)</b>: look at each item once, like scanning a list. <b>O(n²)</b>: compare every pair, like a loop inside a loop. <b>O(log n)</b>: halve the problem each time, like binary search. <b>O(n log n)</b>: good sorting.</td></tr>
+    <tr><td>How does a dict or set find things in O(1)?</td><td><b>Hashing.</b> The key is turned into a number (its hash) that says which slot it lives in, so Python jumps straight there. It works like a cloakroom ticket.</td></tr>
+    <tr><td>Stack vs queue?</td><td><b>Stack:</b> last in, first out, like a pile of plates. Used for DFS, the undo button, and function calls. <b>Queue:</b> first in, first out, like the Greggs queue. Used for BFS and print jobs.</td></tr>
+    <tr><td>Tree vs graph?</td><td>A tree is a graph with no loops, where everything hangs off one root, like folders on your laptop. Social networks have loops, which is why we need the visited set.</td></tr>
+    <tr><td>List (array) vs linked list?</td><td>A list lets you jump to item i instantly, but inserting at the front is slow. In a linked list each item points to the next, so inserting at the front is fast, but finding item i means walking along from the start.</td></tr>
+    <tr><td>Binary search?</td><td>Only works on <b>sorted</b> data. Check the middle, throw away the half it can't be in, and repeat. O(log n).</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 11 SCRIPT -->
+<section id="script">
+  <span class="daytag">Days 5–6</span>
+  <h2>11. How to talk it through in the interview</h2>
+  <p>The call is 30 minutes, with part of it about you and part coding. Interviewers score <b>how you think</b> as much as the final code, so talk the whole time. Here's the order, with sentences you can use.</p>
+
+  <table>
+    <tr><th>Step</th><th>What you do</th><th>What you can say</th></tr>
+    <tr><td><b>1. Clarify</b><br><em>1–2 min</em></td><td>Repeat the problem back. Ask 2–3 questions from §9.</td><td>"So I'm finding the shortest chain of friends between two people. Are friendships mutual? Should I return the chain itself? What if there's no connection?"</td></tr>
+    <tr><td><b>2. Example</b><br><em>1 min</em></td><td>Type a tiny example as comments in the editor.</td><td>"Let me sketch a small example: Mkrm knows Hanif and Tahsin, Hanif knows Jumaan. From Mkrm to Jumaan I'd expect Mkrm, Hanif, Jumaan."</td></tr>
+    <tr><td><b>3. Approach</b><br><em>1 min</em></td><td>Name the algorithm and why, <i>before</i> you code.</td><td>"People are nodes and friendships are edges. It's unweighted and we want the shortest path, so I'll use BFS with a queue, a visited set, and a parent map to rebuild the path. That's O(V + E). Shall I go ahead?"</td></tr>
+    <tr><td><b>4. Code</b><br><em>8–10 min</em></td><td>Write it, narrating each block.</td><td>"First the edge cases... now my three structures... the main loop takes from the front of the queue... for each friend I haven't seen, I mark them and record their parent..."</td></tr>
+    <tr><td><b>5. Test</b><br><em>3 min</em></td><td>Walk your example through the code out loud. Then mention edge cases.</td><td>"Let me trace it. Queue starts with Mkrm. Pop Mkrm, add Hanif and Tahsin... pop Hanif, find Jumaan, that's the goal, so I build the path back: Jumaan, Hanif, Mkrm, reversed. Edge cases: same person, missing name, no path."</td></tr>
+    <tr><td><b>6. Complexity</b><br><em>30 sec</em></td><td>Say it with the reason.</td><td>"O(V + E) time, since each person is queued once and each friendship is checked at most twice. O(V) space."</td></tr>
+  </table>
+
+  <div class="box key">Amazon's own prep pages say to write <b>real, syntactically correct code, not pseudo-code</b>, and to practise <b>without an IDE</b> (no autocomplete, no red squiggles). Don't count on being able to run your code in LiveCode. Your "test" is tracing through an example out loud. That's why <code>practice_2</code> tells you to use Notepad first.</div>
+
+  <h3>If you get stuck</h3>
+  <ul>
+    <li><b>Say what you're thinking.</b> "I know I need to rebuild the path at the end. I'm thinking about how to store who led to who." Silence is the worst thing you can do. Interviewers often give hints if you're talking.</li>
+    <li><b>Blank on build_path? Use Plan B.</b> Put whole chains in the queue instead of people. It needs no breadcrumbs and no reversing:</li>
+  </ul>
+<pre><code class="py">def find_path(start, goal, friends_of):
+    if start not in friends_of or goal not in friends_of:
+        return []
+    to_visit = deque([[start]])         # a queue of CHAINS, not people
+    seen = {start}
+    while to_visit:
+        chain = to_visit.popleft()
+        person = chain[-1]              # the last person on this chain
+        if person == goal:
+            return chain                # also handles start == goal
+        for friend in friends_of.get(person, []):
+            if friend not in seen:
+                seen.add(friend)
+                to_visit.append(chain + [friend])   # a new, longer chain
+    return []</code></pre>
+  <div class="box say">"This version is simpler, but every chain in the queue is its own list, so it uses more memory. To optimise, I'd store a parent map instead and rebuild the path at the end."</div>
+  <p>Saying the trade-off yourself turns a weakness into a strength.</p>
+</section>
+
+<!-- ============================================================ 12 ABOUT -->
+<section id="about">
+  <span class="daytag">Day 6 · Sun 13 Dec</span>
+  <h2>12. The "about you" part</h2>
+  <p>The email says one part is "an informal conversation about you" and asks you to prepare "specific work examples to structure your answers". At Amazon that means questions about times you showed their <b>Leadership Principles</b>, answered with <b>STAR</b>.</p>
+
+  <h3>STAR in one line each</h3>
+  <ul>
+    <li><b>S</b>ituation: where and when, in one or two sentences.</li>
+    <li><b>T</b>ask: what <i>you</i> had to do.</li>
+    <li><b>A</b>ction: what <i>you</i> did, step by step. This is the biggest part. Say "I", not "we".</li>
+    <li><b>R</b>esult: what happened. Use numbers if you can ("cut load time from 4s to 1s", "got 82%"), plus what you learned.</li>
+  </ul>
+  <p>Aim for about 2 minutes per story. Amazon's SDE prep page also says to cover the "what", "how" and "why" of your decisions, and that they "won't ask brain teasers".</p>
+
+  <h3>Amazon's 16 Leadership Principles</h3>
+  <ol class="lp">
+    <li>Customer Obsession</li><li>Ownership</li><li>Invent and Simplify</li><li>Are Right, A Lot</li>
+    <li>Learn and Be Curious</li><li>Hire and Develop the Best</li><li>Insist on the Highest Standards</li><li>Think Big</li>
+    <li>Bias for Action</li><li>Frugality</li><li>Earn Trust</li><li>Dive Deep</li>
+    <li>Have Backbone; Disagree and Commit</li><li>Deliver Results</li><li>Strive to be Earth's Best Employer</li><li>Success and Scale Bring Broad Responsibility</li>
+  </ol>
+  <p>For a grad role, the ones that come up most are Customer Obsession, Ownership, Learn and Be Curious, Dive Deep, Bias for Action and Deliver Results.</p>
+
+  <h3>Write your stories here (they save in this browser)</h3>
+  <div class="story">
+    <h4>Tell me about yourself (60 seconds)</h4>
+    <p>Present: what you're doing now. Past: one project or experience that shows you can build things. Future: why Amazon and why software engineering.</p>
+    <textarea data-k="s0" placeholder="I'm currently... Recently I built/worked on... I'm applying to Amazon because..."></textarea>
+  </div>
+  <div class="story">
+    <h4>Story 1: a hard technical problem you solved</h4>
+    <p>Covers Dive Deep and Deliver Results. "Tell me about a difficult problem you solved." "Tell me about something you're proud of."</p>
+    <textarea data-k="s1" placeholder="S: ...&#10;T: ...&#10;A: I ...&#10;R: ..."></textarea>
+  </div>
+  <div class="story">
+    <h4>Story 2: learning something new, fast</h4>
+    <p>Covers Learn and Be Curious. "Tell me about a time you had to learn something quickly." Hint: this week counts. You went from not knowing BFS to writing it from scratch in six days.</p>
+    <textarea data-k="s2" placeholder="S: ...&#10;T: ...&#10;A: I ...&#10;R: ..."></textarea>
+  </div>
+  <div class="story">
+    <h4>Story 3: owning something, or doing right by a user</h4>
+    <p>Covers Ownership and Customer Obsession. "Tell me about a time you went beyond what was asked." "Tell me about a time you put a customer or user first."</p>
+    <textarea data-k="s3" placeholder="S: ...&#10;T: ...&#10;A: I ...&#10;R: ..."></textarea>
+  </div>
+  <div class="story">
+    <h4>Story 4 (backup): a mistake, or a disagreement</h4>
+    <p>Covers Earn Trust, and Have Backbone; Disagree and Commit. "Tell me about a time you made a mistake." "Tell me about a disagreement with a teammate."</p>
+    <textarea data-k="s4" placeholder="S: ...&#10;T: ...&#10;A: I ...&#10;R: ... and what I'd do differently"></textarea>
+  </div>
+
+  <h3>Questions to ask them at the end</h3>
+  <ul>
+    <li>"What does the first few months look like for a new grad on your team?"</li>
+    <li>"What's something you've learned at Amazon recently?"</li>
+    <li>"What separates new grads who do really well here from the rest?"</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 13 DAY OF -->
+<section id="dayof">
+  <span class="daytag">Mon 14 Dec</span>
+  <h2>13. Interview day checklist</h2>
+  <h3>Before (do these by Sunday)</h3>
+  <label class="task"><input type="checkbox" data-k="c1"><span><b>Reply to the recruiter to confirm the details.</b> The email asks you to confirm.</span></label>
+  <label class="task"><input type="checkbox" data-k="c2"><span>Run the Zoom test at <a href="https://zoom.us/test" target="_blank" rel="noopener">zoom.us/test</a>: speaker, mic, camera, screen sharing and connection. A headset is recommended.</span></label>
+  <label class="task"><input type="checkbox" data-k="c3"><span>Pick a quiet, well-lit room. Charge your laptop. Check your Wi-Fi.</span></label>
+  <h3>On the day</h3>
+  <label class="task"><input type="checkbox" data-k="c4"><span>Morning: write <code>find_path</code> once from blank, then read the cheat sheet. Don't learn anything new.</span></label>
+  <label class="task"><input type="checkbox" data-k="c5"><span>11:50: open the LiveCode link in your browser and enter your name. The whiteboard stays locked until the interviewer opens it, and that's normal.</span></label>
+  <label class="task"><input type="checkbox" data-k="c6"><span>12:00: join Zoom <b>at</b> the start time, not early. The waiting-room request times out after 10 minutes. If it does, press "Try again".</span></label>
+  <label class="task"><input type="checkbox" data-k="c7"><span>Phone on and nearby. If tech fails, the interviewer will call your mobile.</span></label>
+  <label class="task"><input type="checkbox" data-k="c8"><span>Water, pen and paper next to you. Close other apps and turn notifications off.</span></label>
+  <div class="card">
+    <div class="label">Your links</div>
+    <p>Your Zoom link, meeting ID, passcode and LiveCode link are in the recruiter's email. They're left off this online copy on purpose, because anyone with this page's link can see it. The copy of <code>study_guide.html</code> on your laptop has them.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 14 CHEAT -->
+<section id="cheat">
+  <span class="daytag">Read Monday morning</span>
+  <h2>14. Cheat sheet</h2>
+  <div class="cheat">
+    <p><b>Recognise it:</b> "People are nodes, friendships are edges. Unweighted shortest path, so BFS."</p>
+    <p><b>Clarify:</b> mutual or one-way? Return the chain or the count? What if there's no connection? Missing names?</p>
+<pre><code class="py">from collections import deque
+
+def find_path(start, goal, friends_of):
+    if start not in friends_of or goal not in friends_of:
+        return []
+    if start == goal:
+        return [start]
+    to_visit = deque([start])
+    seen = {start}
+    came_from = {}
+    while to_visit:
+        person = to_visit.popleft()
+        for friend in friends_of.get(person, []):
+            if friend not in seen:
+                seen.add(friend)
+                came_from[friend] = person
+                if friend == goal:
+                    return build_path(came_from, start, goal)
+                to_visit.append(friend)
+    return []
+
+def build_path(came_from, start, goal):
+    path = [goal]
+    person = goal
+    while person != start:
+        person = came_from[person]
+        path.append(person)
+    path.reverse()
+    return path</code></pre>
+    <ul>
+      <li><b>Why BFS:</b> it explores in rings of distance, so the first time it finds the goal is the shortest route.</li>
+      <li><b>Why not DFS:</b> it finds <i>a</i> path, maybe a long one. Proving the shortest means trying every path.</li>
+      <li><b>Why visited:</b> loops (A → B → A). Without it, it never finishes when there's no path, and repeats work when there is one.</li>
+      <li><b>Why a set:</b> O(1) lookups, where a list is O(n). <b>Why a deque:</b> O(1) <code>popleft</code>, where <code>list.pop(0)</code> is O(n).</li>
+      <li><b>Complexity:</b> O(V + E) time, O(V) space.</li>
+      <li><b>Given pairs?</b> Build the dict first, adding both directions. <b>Only <code>get_friends()</code>?</b> Call it instead of <code>friends_of</code>.</li>
+      <li><b>Huge graph:</b> bidirectional BFS, cap the depth, fetch friends on demand. <b>Weights:</b> Dijkstra with <code>heapq</code>.</li>
+      <li><b>Stuck?</b> Talk. Plan B: a queue of whole chains.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 15 LINKS -->
+<section id="links">
+  <h2>15. The links from your email (checked 8 Dec 2026)</h2>
+  <p>The old <code>amazon.jobs/content/...</code> prep pages now redirect to <b>atoz.amazon</b>. Here's where each one lives now and what's actually useful on it:</p>
+  <table>
+    <tr><th>Page</th><th>What's useful</th></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/jobs/hiring-process" target="_blank" rel="noopener">How We Hire</a><br><em>("Interviewing at Amazon: Process Steps &amp; Preparation")</em></td><td>A hub page with the hiring steps and links to everything else. Not much advice on the page itself.</td></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/jobs/hiring-process/phone-screening" target="_blank" rel="noopener">Phone screening</a><br><em>("Preparing for your Phone/Video Interview")</em></td><td>Its content sits in collapsed sections (behavioral interviewing, Leadership Principles, technical prep, before/during/after). Open them in your browser. The old phone-prep link from the email no longer exists.</td></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/jobs/hiring-process/remote-interview" target="_blank" rel="noopener">Remote interview</a></td><td>Test audio and video beforehand, use a quiet well-lit room, mute when not talking if you have no headset, and rejoin or dial in if it drops.</td></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-topics" target="_blank" rel="noopener">SDE interview topics</a><br><em>("Technical Interviews")</em></td><td>They look for "your ability to apply what you know to solve problems efficiently and effectively". Recommends "practicing coding outside of an integrated development environment". Links to coding example videos, which are worth watching.</td></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-engineer-ii" target="_blank" rel="noopener">SDE II interview prep</a></td><td>Written for a more senior role, but the coding advice applies to you: "syntactically correct code—no pseudo code", practise "without an IDE" and in Livecode, aim for code that's "scalable, robust, and well-tested", check edge cases and bad input, and use STAR with numbers.</td></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/discover/leadership-principles" target="_blank" rel="noopener">Leadership Principles</a></td><td>The full text of the 16 principles. Read each one once before Sunday's story-writing.</td></tr>
+    <tr><td><a href="https://atoz.amazon/en-us/jobs/hiring-process/accommodations" target="_blank" rel="noopener">Accommodations</a></td><td>Pick your country. If it isn't listed, contact your recruiting partner.</td></tr>
+  </table>
+  <p style="font-size:15px;color:var(--muted)"><b>Not checked:</b> your Zoom and LiveCode links (they're your personal session links, so I left them alone on purpose). "What's it like to interview/work at Amazon?" and "employee stories" had titles only in the email, with no web addresses. The SDE prep course page (<code>interview-prep/software-development</code>) didn't show its content to an automated reader, so open it in your browser.</p>
+</section>
+
+<p class="footer">The practice files: <a href="find_path.py" download>find_path.py</a> · <a href="practice_1_fill_blanks.py" download>practice_1_fill_blanks.py</a> · <a href="practice_2_from_scratch.py" download>practice_2_from_scratch.py</a> · <a href="practice_3_variations.py" download>practice_3_variations.py</a> · <a href="variations_answers.py" download>variations_answers.py</a> (tap to download)</p>
+
+</main>
+</div>
+
+<!-- ================= pure logic (no page access) ================= -->
+<script id="logic">
+var GRAPH = {
+  Mkrm:    ["Hanif", "Tahsin"],
+  Hanif:   ["Mkrm", "Jumaan", "Asad"],
+  Tahsin:  ["Mkrm", "Kibria"],
+  Kibria:  ["Tahsin", "Ella", "Asad"],
+  Ella:    ["Kibria", "Rasheed"],
+  Rasheed: ["Ella", "Jumaan"],
+  Jumaan:  ["Hanif", "Rasheed"],
+  Asad:    ["Hanif", "Kibria"],
+  Yas:     ["Zed"],
+  Zed:     ["Yas"]
+};
+var POS = {
+  Mkrm:    [70, 180], Hanif: [200, 80], Tahsin: [200, 280], Asad: [335, 180], Kibria: [345, 290],
+  Jumaan:  [475, 70], Ella: [490, 290], Rasheed: [610, 185], Yas: [700, 66], Zed: [790, 66]
+};
+
+function hasKey(obj, k) { return Object.prototype.hasOwnProperty.call(obj, k); }
+
+function shortestHops(graph, start, goal) {
+  if (!hasKey(graph, start) || !hasKey(graph, goal)) return -1;
+  var dist = {}; dist[start] = 0;
+  var q = [start];
+  while (q.length) {
+    var p = q.shift();
+    if (p === goal) return dist[p];
+    (graph[p] || []).forEach(function (f) {
+      if (!hasKey(dist, f)) { dist[f] = dist[p] + 1; q.push(f); }
+    });
+  }
+  return -1;
+}
+
+// Produces every step of find_path (BFS) or the pop() version (DFS), with the
+// line numbers of the code panel that each step corresponds to.
+function generateSteps(graph, start, goal, mode) {
+  var isBfs = mode !== "dfs";
+  var steps = [], queue = [], seen = [], cameFrom = {}, hops = {}, done = [], current = null;
+
+  function snap(lines, msg, extra) {
+    extra = extra || {};
+    steps.push({
+      lines: lines, msg: msg,
+      queue: queue.slice(), seen: seen.slice(), cameFrom: Object.assign({}, cameFrom),
+      hops: Object.assign({}, hops), done: done.slice(), current: current,
+      edge: extra.edge || null, look: extra.look || null,
+      path: extra.path || null, result: hasKey(extra, "result") ? extra.result : null
+    });
+  }
+  function list(arr) { return "[" + arr.join(", ") + "]"; }
+
+  if (!hasKey(graph, start) || !hasKey(graph, goal)) {
+    var who = !hasKey(graph, start) ? start : goal;
+    snap([2, 3], who + " isn't in friends_of at all, so there can't be a chain. return [] straight away, and nothing else runs.", { result: [] });
+    return steps;
+  }
+  snap([2], "Is " + start + " in the network? Yes. Is " + goal + "? Yes. Carry on.");
+  if (start === goal) {
+    snap([4, 5], start + " and " + goal + " are the same person, so the chain is just [" + start + "]. Done.", { path: [start], result: [start] });
+    return steps;
+  }
+  snap([4], start + " and " + goal + " are different people, so we actually have to search.");
+  queue.push(start); hops[start] = 0;
+  snap([7], "Make the queue with " + start + " in it. " + start + " is the first person we'll check.");
+  seen.push(start);
+  snap([8], "Stamp " + start + " as seen, so " + start + " never gets added to the queue again.");
+  snap([9], "Empty breadcrumbs dict. " + start + " doesn't need a breadcrumb, because the trail starts here.");
+
+  while (queue.length > 0) {
+    snap([11], "Is anyone waiting? Yes: " + list(queue) + ". Keep looping.");
+    var person = isBfs ? queue.shift() : queue.pop();
+    current = person;
+    var fl = (graph[person] || []);
+    snap([12], (isBfs
+      ? "Take " + person + " from the FRONT of the queue. "
+      : "DFS: take " + person + " from the BACK (the newest one in, like a stack). ") +
+      "Now go through " + person + "'s friends: " + (fl.length ? fl.join(", ") : "(none)") + ".");
+    for (var i = 0; i < fl.length; i++) {
+      var friend = fl[i];
+      if (seen.indexOf(friend) >= 0) {
+        snap([13, 14], "Look at " + friend + ". Already stamped, so skip.", { edge: [person, friend], look: friend });
+        continue;
+      }
+      snap([13, 14], "Look at " + friend + ". Not seen before: a new person!", { edge: [person, friend], look: friend });
+      seen.push(friend); cameFrom[friend] = person; hops[friend] = hops[person] + 1;
+      snap([15, 16], "Stamp " + friend + " as seen, and leave a breadcrumb: \"" + friend + " came from " + person + "\".", { edge: [person, friend], look: friend });
+      if (friend === goal) {
+        snap([17], "Is " + friend + " the goal? YES! Now follow the breadcrumbs home.", { edge: [person, friend], look: friend });
+        var back = [goal], p = goal;
+        while (p !== start) { p = cameFrom[p]; back.push(p); }
+        var path = back.slice().reverse();
+        var links = [];
+        for (var j = 0; j < back.length - 1; j++) links.push(back[j] + " came from " + back[j + 1]);
+        var n = path.length - 1;
+        var msg = "build_path: " + links.join(", ") + ". Collected " + list(back) + ", reversed: " + list(path) + ". That's " + n + " hop" + (n === 1 ? "" : "s") + ".";
+        if (!isBfs) {
+          var best = shortestHops(graph, start, goal);
+          if (best >= 0 && best < n) msg += " BFS finds it in " + best + ". DFS found A chain, not the shortest one.";
+        }
+        snap([18], msg, { path: path, result: path });
+        return steps;
+      }
+      queue.push(friend);
+      snap([17, 19], friend + " isn't " + goal + ", so " + friend + " goes on the " + (isBfs ? "BACK of the queue" : "top of the stack") + ".", { edge: [person, friend], look: friend });
+    }
+    done.push(person);
+    current = null;
+  }
+  snap([11, 20], "The queue is empty. We've met everyone reachable from " + start + ", and " + goal + " wasn't one of them. No chain, so return [].", { result: [] });
+  return steps;
+}
+</script>
+
+<!-- ================= page behaviour ================= -->
+<script id="ui">
+(function () {
+  "use strict";
+
+  /* ---------- tiny Python highlighter ---------- */
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  var TOKENS = /(#.*$)|("""[\s\S]*?"""|"[^"\n]*"|'[^'\n]*')|\b(def|return|if|else|elif|for|while|in|not|and|or|from|import|True|False|None|continue|break|lambda|is)\b|\b(print|len|set|sorted|deque|list|dict|range)\b|\b(\d+)\b/gm;
+  function highlight(code) {
+    var out = "", last = 0, m;
+    TOKENS.lastIndex = 0;
+    while ((m = TOKENS.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      var cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : m[4] ? "b" : "n";
+      out += '<span class="tok-' + cls + '">' + esc(m[0]) + "</span>";
+      last = TOKENS.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  document.querySelectorAll("pre code.py").forEach(function (el) { el.innerHTML = highlight(el.textContent); });
+
+  /* ---------- copy buttons ---------- */
+  document.querySelectorAll("button[data-copy]").forEach(function (btn) {
+    var label = btn.textContent;
+    btn.addEventListener("click", function () {
+      var text = document.getElementById(btn.getAttribute("data-copy")).textContent;
+      function done(ok) { btn.textContent = ok ? "✅ Copied" : "Select the code and copy it by hand"; setTimeout(function () { btn.textContent = label; }, 1800); }
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = false; try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+        document.body.removeChild(ta); done(ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      else fallback();
+    });
+  });
+
+  /* ---------- graph drawing ---------- */
+  var R = 30, B = 24;   /* node radius, badge offset */
+  function nameStyle(n) { return n.length >= 7 ? ' style="font-size:12px"' : n.length >= 6 ? ' style="font-size:12.5px"' : ""; }
+  function key(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
+  function edgeList(graph) {
+    var seenE = {}, out = [];
+    Object.keys(graph).forEach(function (a) {
+      graph[a].forEach(function (b) {
+        var k = key(a, b);
+        if (!seenE[k] && POS[a] && POS[b]) { seenE[k] = 1; out.push([a, b]); }
+      });
+    });
+    return out;
+  }
+  function pathKeys(path) {
+    var s = {};
+    if (path) for (var i = 0; i < path.length - 1; i++) s[key(path[i], path[i + 1])] = 1;
+    return s;
+  }
+  function drawGraph(svg, o) {
+    var graph = o.graph || GRAPH;
+    var pk = pathKeys(o.path), ak = pathKeys(o.alt), nk = {};
+    (o.newEdges || []).forEach(function (e) { nk[key(e[0], e[1])] = 1; });
+    var focus = o.edge ? key(o.edge[0], o.edge[1]) : null;
+    var s = '<rect class="island" x="652" y="22" width="190" height="88" rx="18"/>' +
+            '<text class="svgnote" x="747" y="130">' + (o.islandLabel || "an island: no link to the rest") + "</text>";
+    edgeList(graph).forEach(function (e) {
+      var k = key(e[0], e[1]), cls = "edge";
+      if (nk[k]) cls += " new";
+      if (ak[k]) cls += " alt";
+      if (pk[k]) cls += " path";
+      if (k === focus) cls += " focus";
+      var a = POS[e[0]], b = POS[e[1]];
+      s += '<line class="' + cls + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+    });
+    Object.keys(graph).forEach(function (n) {
+      var p = POS[n]; if (!p) return;
+      var x = p[0], y = p[1];
+      var cls = "node " + ((o.state && o.state[n]) || "unseen");
+      if (n === o.goal) cls += " goal";
+      if (n === o.look) cls += " look";
+      s += '<g class="' + cls + '"><circle cx="' + x + '" cy="' + y + '" r="' + R + '"/><text x="' + x + '" y="' + (y + 5) + '"' + nameStyle(n) + '>' + n + "</text>";
+      var tag = null;
+      if (n === o.start && n === o.goal) tag = "START = GOAL";
+      else if (n === o.start) tag = "START";
+      else if (n === o.goal) tag = "GOAL";
+      if (tag) s += '<text class="tag' + (n === o.goal && n !== o.start ? " goal-tag" : "") + '" x="' + x + '" y="' + (y + R + 16) + '">' + tag + "</text>";
+      if (o.badges && hasKey(o.badges, n)) {
+        s += '<g class="badge"><circle cx="' + (x + B) + '" cy="' + (y - B) + '" r="11"/><text x="' + (x + B) + '" y="' + (y - B + 4) + '">' + o.badges[n] + "</text></g>";
+      }
+      s += "</g>";
+    });
+    svg.innerHTML = s;
+  }
+
+  // Figure: the problem
+  var allPath = ["Mkrm", "Hanif", "Jumaan"];
+  var st1 = {}; allPath.forEach(function (n) { st1[n] = "path"; });
+  drawGraph(document.getElementById("figProblem"), {
+    start: "Mkrm", goal: "Jumaan", path: allPath, alt: ["Mkrm", "Tahsin", "Kibria", "Ella", "Rasheed", "Jumaan"], state: st1
+  });
+
+  // Figure: twist C (Jumaan-Yas added)
+  var g2 = JSON.parse(JSON.stringify(GRAPH));
+  g2.Jumaan.push("Yas"); g2.Yas.push("Jumaan");
+  var p2 = ["Mkrm", "Hanif", "Jumaan", "Yas", "Zed"], st2 = {};
+  p2.forEach(function (n) { st2[n] = "path"; });
+  drawGraph(document.getElementById("figTwist"), {
+    graph: g2, start: "Mkrm", goal: "Zed", path: p2, newEdges: [["Jumaan", "Yas"]], state: st2,
+    islandLabel: "not an island any more"
+  });
+  document.getElementById("figTwist").innerHTML += '<text class="fig-note" x="588" y="50">NEW FRIENDSHIP</text>';
+
+  // Figure: BFS ripples
+  (function () {
+    var svg = document.getElementById("figRipples");
+    var cx = 255, cy = 228, radii = [80, 150, 214];
+    var place = { Mkrm: [0, 0], Hanif: [1, -50], Tahsin: [1, 130], Jumaan: [2, -75], Asad: [2, 5], Kibria: [2, 140], Rasheed: [3, -35], Ella: [3, 165] };
+    var tree = [["Mkrm", "Hanif"], ["Mkrm", "Tahsin"], ["Hanif", "Jumaan"], ["Hanif", "Asad"], ["Tahsin", "Kibria"], ["Jumaan", "Rasheed"], ["Kibria", "Ella"]];
+    function at(n) {
+      var lv = place[n][0]; if (lv === 0) return [cx, cy];
+      var a = place[n][1] * Math.PI / 180, r = radii[lv - 1];
+      return [Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a))];
+    }
+    var s = "";
+    for (var i = radii.length - 1; i >= 0; i--) s += '<circle class="ring" cx="' + cx + '" cy="' + cy + '" r="' + radii[i] + '"/>';
+    var la = -125 * Math.PI / 180;
+    ["1 hop", "2 hops", "3 hops"].forEach(function (t, i) {
+      s += '<text class="ringlabel" x="' + Math.round(cx + radii[i] * Math.cos(la)) + '" y="' + Math.round(cy + radii[i] * Math.sin(la) + 4) + '" style="paint-order:stroke;stroke:#fff;stroke-width:5px">' + t + "</text>";
+    });
+    tree.forEach(function (e) { var a = at(e[0]), b = at(e[1]); s += '<line class="treeedge" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; });
+    Object.keys(place).forEach(function (n) {
+      var p = at(n), cls = n === "Mkrm" ? "node current" : "node";
+      s += '<g class="' + cls + '"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="28"/><text x="' + p[0] + '" y="' + (p[1] + 5) + '"' + nameStyle(n) + '>' + n + "</text></g>";
+    });
+    s += '<g class="node done"><circle cx="600" cy="120" r="23"/><text x="600" y="125">Yas</text></g>';
+    s += '<g class="node done"><circle cx="680" cy="120" r="23"/><text x="680" y="125">Zed</text></g>';
+    s += '<line class="edge" x1="623" y1="120" x2="657" y2="120"/>';
+    s += '<text class="svgnote" x="640" y="170">never reached:</text><text class="svgnote" x="640" y="188">no chain from Mkrm</text>';
+    s += '<text class="svgnote" x="640" y="300" style="text-anchor:middle">Ring 1 = Mkrm\'s friends</text>';
+    s += '<text class="svgnote" x="640" y="322">Ring 2 = friends of friends</text>';
+    s += '<text class="svgnote" x="640" y="344">Ring 3 = their friends</text>';
+    svg.innerHTML = s;
+  })();
+
+  // Figure: BFS vs DFS trees
+  (function () {
+    var svg = document.getElementById("figTrees");
+    var nodes = { A: [150, 60], B: [80, 140], C: [220, 140], D: [45, 220], E: [115, 220], F: [185, 220], G: [255, 220] };
+    var edges = [["A", "B"], ["A", "C"], ["B", "D"], ["B", "E"], ["C", "F"], ["C", "G"]];
+    var bfs = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7 };
+    var dfs = { A: 1, B: 2, D: 3, E: 4, C: 5, F: 6, G: 7 };
+    function tree(dx, order, title, colour) {
+      var s = '<text x="' + (dx + 150) + '" y="24" class="ringlabel" style="fill:' + colour + ';font-size:15px">' + title + "</text>";
+      edges.forEach(function (e) {
+        var a = nodes[e[0]], b = nodes[e[1]];
+        s += '<line class="edge" x1="' + (a[0] + dx) + '" y1="' + a[1] + '" x2="' + (b[0] + dx) + '" y2="' + b[1] + '"/>';
+      });
+      Object.keys(nodes).forEach(function (n) {
+        var x = nodes[n][0] + dx, y = nodes[n][1], k = order[n];
+        var shade = Math.round(255 - (7 - k) * 16);
+        s += '<g class="node"><circle cx="' + x + '" cy="' + y + '" r="22" style="fill:rgb(' + (colour === "#2563eb" ? shade + "," + shade + ",255" : "255," + shade + "," + Math.round(shade * 0.85)) + ')"/><text x="' + x + '" y="' + (y + 5) + '">' + n + "</text></g>";
+        s += '<g class="badge"><circle cx="' + (x + 18) + '" cy="' + (y - 18) + '" r="11"/><text x="' + (x + 18) + '" y="' + (y - 14) + '">' + k + "</text></g>";
+      });
+      return s;
+    }
+    svg.innerHTML = tree(20, bfs, "BFS: row by row", "#2563eb") + tree(400, dfs, "DFS: all the way down first", "#d97706") +
+      '<text class="svgnote" x="170" y="262">A B C D E F G</text><text class="svgnote" x="550" y="262">A B D E C F G</text>';
+  })();
+
+  /* ---------- the step-by-step visualiser ---------- */
+  var CODE = [
+    "def find_path(start, goal, friends_of):",
+    "    if start not in friends_of or goal not in friends_of:",
+    "        return []",
+    "    if start == goal:",
+    "        return [start]",
+    "",
+    "    to_visit = deque([start])",
+    "    seen = {start}",
+    "    came_from = {}",
+    "",
+    "    while to_visit:",
+    "        person = to_visit.popleft()",
+    "        for friend in friends_of.get(person, []):",
+    "            if friend not in seen:",
+    "                seen.add(friend)",
+    "                came_from[friend] = person",
+    "                if friend == goal:",
+    "                    return build_path(came_from, start, goal)",
+    "                to_visit.append(friend)",
+    "    return []"
+  ];
+  var NAMES = Object.keys(GRAPH);
+  var vStartEl = document.getElementById("vStart"), vGoalEl = document.getElementById("vGoal");
+  var svgV = document.getElementById("vGraph");
+  var msgEl = document.getElementById("vMsg"), codeEl = document.getElementById("vCode");
+  var qEl = document.getElementById("vQueue"), seenEl = document.getElementById("vSeen");
+  var cameEl = document.getElementById("vCame"), resEl = document.getElementById("vResult");
+  var qTitle = document.getElementById("vQTitle"), playBtn = document.getElementById("vPlay");
+  var mode = "bfs", steps = [], idx = 0, timer = null;
+
+  function fillSelect(sel, value) {
+    var opts = NAMES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+    sel.innerHTML = opts + '<option value="Bob">Bob (not in network)</option>';
+    sel.value = value;
+  }
+  fillSelect(vStartEl, "Mkrm");
+  fillSelect(vGoalEl, "Jumaan");
+
+  function chips(arr, cls, nextIdx) {
+    if (!arr.length) return '<span class="empty">empty</span>';
+    return arr.map(function (n, i) { return '<span class="chip ' + (cls || "") + (i === nextIdx ? " next" : "") + '">' + esc(n) + "</span>"; }).join("");
+  }
+
+  function render() {
+    var st = steps[idx];
+    var state = {};
+    NAMES.forEach(function (n) {
+      if (st.path && st.path.indexOf(n) >= 0) state[n] = "path";
+      else if (n === st.current) state[n] = "current";
+      else if (st.queue.indexOf(n) >= 0) state[n] = "queued";
+      else if (st.done.indexOf(n) >= 0) state[n] = "done";
+      else if (st.seen.indexOf(n) >= 0) state[n] = "seen";
+    });
+    drawGraph(svgV, { state: state, start: vStartEl.value, goal: vGoalEl.value, edge: st.edge, path: st.path, look: st.look, badges: st.hops });
+
+    msgEl.innerHTML = '<span class="stepno">Step ' + (idx + 1) + " of " + steps.length + "</span>" + esc(st.msg);
+
+    codeEl.innerHTML = CODE.map(function (line, i) {
+      var n = i + 1, text = line;
+      if (n === 12 && mode === "dfs") text = "        person = to_visit.pop()      # DFS!";
+      return '<span class="ln' + (st.lines.indexOf(n) >= 0 ? " on" : "") + '"><span class="num">' + n + "</span>" + highlight(text) + "</span>";
+    }).join("");
+
+    if (mode === "bfs") {
+      qTitle.textContent = "to_visit: a queue (front → back)";
+      qEl.innerHTML = st.queue.length ? '<span class="qend">front →</span>' + chips(st.queue, "", 0) + '<span class="qend">← back</span>' : chips([]);
+    } else {
+      qTitle.textContent = "to_visit used as a stack (bottom → top)";
+      qEl.innerHTML = st.queue.length ? '<span class="qend">bottom →</span>' + chips(st.queue, "", st.queue.length - 1) + '<span class="qend">← top</span>' : chips([]);
+    }
+    seenEl.innerHTML = chips(st.seen, "w", -1);
+    var ks = Object.keys(st.cameFrom);
+    cameEl.innerHTML = ks.length ? ks.map(function (k) { return '<span class="crumb">' + esc(k) + " ← " + esc(st.cameFrom[k]) + "</span>"; }).join("") : '<span class="empty">empty</span>';
+    if (st.result) {
+      resEl.className = "result";
+      resEl.textContent = st.result.length ? "[" + st.result.map(function (n) { return '"' + n + '"'; }).join(", ") + "]" : "[]   (no chain)";
+    } else {
+      resEl.className = "empty";
+      resEl.textContent = "not finished yet";
+    }
+  }
+
+  function rebuild() {
+    stop();
+    steps = generateSteps(GRAPH, vStartEl.value, vGoalEl.value, mode);
+    idx = 0;
+    document.querySelectorAll("#vMode button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === mode); });
+    render();
+  }
+  function next() { if (idx < steps.length - 1) { idx++; render(); } else stop(); }
+  function prev() { if (idx > 0) { idx--; render(); } }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } playBtn.textContent = "▶ Auto-play"; }
+  function play() {
+    if (timer) { stop(); return; }
+    if (idx >= steps.length - 1) { idx = 0; render(); }
+    playBtn.textContent = "⏸ Pause";
+    timer = setInterval(next, 1100);
+  }
+
+  vStartEl.addEventListener("change", rebuild);
+  vGoalEl.addEventListener("change", rebuild);
+  document.querySelectorAll("#vMode button").forEach(function (b) {
+    b.addEventListener("click", function () { mode = b.getAttribute("data-mode"); rebuild(); });
+  });
+  document.querySelectorAll("#vPresets button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      vStartEl.value = b.getAttribute("data-s"); vGoalEl.value = b.getAttribute("data-g"); mode = b.getAttribute("data-m"); rebuild();
+    });
+  });
+  document.getElementById("vNext").addEventListener("click", function () { stop(); next(); });
+  document.getElementById("vPrev").addEventListener("click", function () { stop(); prev(); });
+  document.getElementById("vReset").addEventListener("click", function () { stop(); idx = 0; render(); });
+  document.getElementById("vEnd").addEventListener("click", function () { stop(); idx = steps.length - 1; render(); });
+  playBtn.addEventListener("click", play);
+  document.addEventListener("keydown", function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    if (e.key === "ArrowRight") { stop(); next(); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { stop(); prev(); e.preventDefault(); }
+  });
+  rebuild();
+
+  /* ---------- saved ticks + stories ---------- */
+  var KEY = "amazon-bfs-prep-v1", saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (err) { saved = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) { /* storage unavailable */ } }
+  var boxes = document.querySelectorAll('input[type=checkbox][data-k]');
+  function progress() {
+    var done = 0;
+    boxes.forEach(function (b) { if (b.checked) done++; });
+    var pct = Math.round(done / boxes.length * 100);
+    document.querySelectorAll(".progbar").forEach(function (el) { el.style.width = pct + "%"; });
+    document.querySelectorAll(".progtext").forEach(function (el) { el.textContent = done + "/" + boxes.length + " done"; });
+  }
+  boxes.forEach(function (b) {
+    var k = "cb_" + b.getAttribute("data-k");
+    b.checked = !!saved[k];
+    b.addEventListener("change", function () { saved[k] = b.checked; save(); progress(); });
+  });
+  progress();
+  document.querySelectorAll("textarea[data-k]").forEach(function (t) {
+    var k = "tx_" + t.getAttribute("data-k");
+    if (saved[k]) t.value = saved[k];
+    t.addEventListener("input", function () { saved[k] = t.value; save(); });
+  });
+
+  /* ---------- countdown ---------- */
+  function tick() {
+    var el = document.getElementById("countdown");
+    var diff = Date.UTC(2026, 11, 14, 12, 0, 0) - Date.now();
+    if (diff > 0) {
+      var d = Math.floor(diff / 86400000), h = Math.floor(diff % 86400000 / 3600000), m = Math.floor(diff % 3600000 / 60000);
+      el.textContent = "⏳ " + d + " day" + (d === 1 ? "" : "s") + ", " + h + " hr" + (h === 1 ? "" : "s") + ", " + m + " min to go";
+    } else if (diff > -30 * 60000) {
+      el.textContent = "It's happening right now. You've got this.";
+    } else {
+      el.textContent = "Interview done. Well done for putting the work in.";
+    }
+  }
+  tick(); setInterval(tick, 30000);
+
+  /* ---------- highlight the current section in the sidebar ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll(".side a[href^='#']"));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  var ticking = false;
+  function onScroll() {
+    ticking = false;
+    var active = 0;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < 140) active = i; });
+    links.forEach(function (a, i) { a.classList.toggle("active", i === active); });
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } });
+  onScroll();
+})();
+</script>
+</body>
+</html>
